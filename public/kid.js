@@ -93,10 +93,6 @@ function render() {
     const rebuilt = rebuildScreen();
     if (rebuilt) { screen = rebuilt; persist(); }
   }
-  if (state.phase === "idle" || state.status === "idle") {
-    if (state.phase === "lesson_ready" || (screen && screen.kind === "lesson_ready")) return renderLessonReady();
-    return renderWelcome();
-  }
   if (!screen) return renderWelcome();
   if (screen.kind === "placement_question") return renderPlacementQuestion();
   if (screen.kind === "placement_feedback") return renderPlacementFeedback();
@@ -179,7 +175,7 @@ function renderWelcome() {
   setBubble(BUBBLE.idle);
   app.append(
     h("h1", { class: "title" }, "小军师"),
-    h("p", { class: "sub" }, "今天从三道探路题开始。点数字键作答，不用打字。"),
+    h("p", { class: "sub" }, "先探探路，把地图一块一块点亮。点数字键作答，不用打字。"),
     h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "start" }) }, "开始今天")),
   );
 }
@@ -251,6 +247,7 @@ async function boot() {
     state = remote || createInitialState();
     screen = null;
   }
+  if (state.phase === undefined) { state = createInitialState(); screen = null; }   // 旧版最小状态（种子题）不兼容新地图：重新开图
   if (state.phase === "placement" && !screen) { state = createInitialState(); screen = null; }
   setInterval(() => { outbox.flush().catch(() => {}); }, 15000);
   window.addEventListener("online", () => { outbox.flush().catch(() => {}); });
