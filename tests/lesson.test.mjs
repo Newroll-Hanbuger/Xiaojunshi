@@ -51,6 +51,16 @@ function passAuthoring(h) {
   return a;
 }
 
+// 第二次错 → 卡点卡 → 30 秒补救（选对）→ 接着练
+function finishStuck(h) {
+  const rem = h.go({ type: "start_remedy" });
+  assert.equal(rem.screen.kind, "remedy_question");
+  const it = itemOf(rem.screen.itemId);
+  const ans = h.go({ type: "answer", value: String(it.answer) });
+  assert.equal(ans.screen.kind, "remedy_result");
+  return h.go({ type: "resume_practice" });
+}
+
 test("教具屏：节拍 2/5（教具 5 分钟）、有定义/技能/例子/边界例，教完进练习第一题", () => {
   const h = harness();
   const t = enterLesson(h);
@@ -81,7 +91,9 @@ test("答错先提示再试：第一次错给提示不改进度，第二次错�
   assert.equal(h1.screen.kind, "lesson_hint");
   assert.equal(h1.screen.itemId, "g3.mul.2x1#p1");
   assert.match(h1.screen.hint, /进位乘法/);
-  assert.deepEqual(h1.events.map((e) => e.type), ["answer", "hint"]);
+  assert.deepEqual(h1.events.map((e) => e.type), ["answer", "triage", "hint"]);
+  assert.equal(h1.events[1].category, "concept");
+  assert.equal(h1.events[1].fingerprintId, "fp.mul.as.add");
   assert.equal(h1.events[0].correct, false);
   assert.equal(h1.state.lesson.practicePos, 0);
   assert.equal(h1.state.lesson.attempts["g3.mul.2x1#p1"], 1);
@@ -92,14 +104,19 @@ test("答错先提示再试：第一次错给提示不改进度，第二次错�
   assert.equal(retry.screen.itemId, "g3.mul.2x1#p1");
 
   const h2 = h.go({ type: "answer", value: "28" });
-  assert.equal(h2.screen.kind, "lesson_practice");
-  assert.equal(h2.screen.itemId, "g3.mul.2x1#p2");
-  assert.deepEqual(h2.events.map((e) => e.type), ["answer", "mistake", "item_present"]);
+  assert.equal(h2.screen.kind, "stuck_card");
+  assert.deepEqual(h2.events.map((e) => e.type), ["answer", "triage", "mistake", "stuck_card"]);
   assert.equal(h2.events[0].attempt, 2);
   assert.equal(h2.state.lesson.correct["g3.mul.2x1#p1"], false);
   assert.deepEqual(h2.state.lesson.mistakes, ["g3.mul.2x1#p1"]);
-  assert.equal(h2.state.lesson.practicePos, 1);
+  assert.equal(h2.state.lesson.practicePos, 0); // 补救关后才推进
   assert.equal(h2.state.totals.answered, 3); // 试金石 1 + 练习两次
+
+  const next = finishStuck(h);
+  assert.equal(next.screen.kind, "lesson_practice");
+  assert.equal(next.screen.itemId, "g3.mul.2x1#p2");
+  assert.equal(next.state.lesson.practicePos, 1);
+  assert.equal(next.state.totals.answered, 4); // 多了一次补救题
 });
 
 test("只做对原题不能过闸：变式没过 + 讲清答错再答对 → gate_failed，不点亮，给出换路选项", () => {
@@ -113,11 +130,15 @@ test("只做对原题不能过闸：变式没过 + 讲清答错再答对 → gat
   assert.equal(h.go({ type: "answer", value: "85" }).screen.kind, "lesson_hint");
   h.go({ type: "retry" });
   let r = answerPractice(h, "80");
+  assert.equal(r.screen.kind, "stuck_card");
+  r = finishStuck(h);
   assert.equal(r.screen.itemId, "g3.mul.2x1#v2");
   // v2 连错两次
   assert.equal(h.go({ type: "answer", value: "70" }).screen.kind, "lesson_hint");
   h.go({ type: "retry" });
   r = answerPractice(h, "71");
+  assert.equal(r.screen.kind, "stuck_card");
+  r = finishStuck(h);
   assert.equal(r.screen.kind, "lesson_explain");
   assert.equal(r.screen.beat.key, "explain");
   assert.equal(r.screen.beat.minutes, 3);
@@ -149,7 +170,7 @@ test("只做对原题不能过闸：变式没过 + 讲清答错再答对 → gat
   assert.equal(gf.variantOk, 0);
   assert.equal(gf.transferOk, false);
   assert.equal(g.state.lesson.explainAttempts, 2);
-  assert.equal(g.state.totals.answered, 9); // 试金石 1 + p1,p2 + v1×2 + v2×2 + 讲清×2
+  assert.equal(g.state.totals.answered, 11); // 试金石 1 + p1,p2 + v1×2 + v2×2 + 两次补救 + 讲清×2
 });
 
 test("过闸：变式 2 道对（含换情境）+ 讲清对 → 点亮、解锁下一块", () => {
@@ -191,14 +212,20 @@ test("没过闸换条路：再看一遍教具（换表征）→ 只重练没过�
   enterLesson(h);
   h.go({ type: "teach_done" });
   answerPractice(h, 72); answerPractice(h, 144);
-  for (const v of ["85", "80"]) { // v1 错两次
-    const r = answerPractice(h, v);
-    if (r.screen.kind === "lesson_hint") h.go({ type: "retry" });
-  }
-  for (const v of ["70", "71"]) { // v2 错两次
-    const r = answerPractice(h, v);
-    if (r.screen.kind === "lesson_hint") h.go({ type: "retry" });
-  }
+  let r = answerPractice(h, "85"); // v1 错一次 → 提示
+  assert.equal(r.screen.kind, "lesson_hint");
+  h.go({ type: "retry" });
+  r = answerPractice(h, "80");     // 第二次错 → 卡点卡 → 补救 → 下一题
+  assert.equal(r.screen.kind, "stuck_card");
+  r = finishStuck(h);
+  assert.equal(r.screen.itemId, "g3.mul.2x1#v2");
+  r = answerPractice(h, "70");
+  assert.equal(r.screen.kind, "lesson_hint");
+  h.go({ type: "retry" });
+  r = answerPractice(h, "71");
+  assert.equal(r.screen.kind, "stuck_card");
+  r = finishStuck(h);
+  assert.equal(r.screen.kind, "lesson_explain");
   const explainOut = h.go({ type: "choose", value: NODE.explain.correctIndex });
   assert.equal(explainOut.screen.kind, "lesson_authoring");
   assert.equal(passAuthoring(h).screen.kind, "gate_failed");

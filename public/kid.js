@@ -20,6 +20,9 @@ const BUBBLE = {
   hint: "没事，看一眼提示再试。",
   explain: "用一句话讲清：这一步的关键是什么？",
   gateFail: "别急，换条路再来一次。",
+  stuck: "卡一下很正常，看看这张小卡片。",
+  remedy: "30 秒补救，试一道小题。",
+  remedyDone: "记住这句小提示。",
   question: "军师，这题交给你了。",
   correct: "漂亮！这一步稳了。",
   wrong: "没事，回到题上再看一眼。",
@@ -158,6 +161,9 @@ function render() {
     case "lesson_hint": return renderLessonHint();
     case "lesson_explain": return renderLessonExplain();
     case "lesson_authoring": return renderAuthoring();
+    case "stuck_card": return renderStuckCard();
+    case "remedy_question": return renderRemedyQuestion();
+    case "remedy_result": return renderRemedyResult();
     case "gate_failed": return renderGateFailed();
     case "question": return renderQuestion();
     case "feedback": return renderFeedback();
@@ -234,6 +240,35 @@ function rebuildScreen() {
         kind: "lesson_explain", nodeId: l.nodeId, nodeTitle: node.title,
         prompt: node.explain?.prompt || "", options: [...(node.explain?.options || [])], wrong: false, detail: "",
         beat: beatOf("explain"), action: { type: "choose", label: "就选这个" },
+      };
+    }
+    if (l.step === "stuck") {
+      const p = l.pending || {};
+      return {
+        kind: "stuck_card", nodeId: l.nodeId, nodeTitle: node.title, beat: beatOf("practice"),
+        category: p.category, confidence: p.confidence, message: p.message || "",
+        backtrack: p.probe ? { targetNodeId: p.probe.targetNodeId, depth: p.probe.depth, itemId: p.probe.itemId } : null,
+        action: { type: "start_remedy", label: "30 秒补救" },
+      };
+    }
+    if (l.step === "remedy") {
+      const rr = l.remedy;
+      const it = itemById(rr.itemId);
+      if (!it) return null;
+      return {
+        kind: "remedy_question", nodeId: rr.targetNodeId, nodeTitle: nodeTitleOf(rr.targetNodeId),
+        itemId: it.id, prompt: it.prompt, input: "numeric", beat: beatOf("practice"),
+        timeLimitMs: 30000, progress: { index: 1, total: 1 },
+        detail: rr.mode === "backtrack" ? "30 秒补救：试一道更早的小题，看看卡在哪。" : "30 秒补救：再看一道同类题。",
+      };
+    }
+    if (l.step === "remedy_result") {
+      const rr = l.remedyResult || {};
+      return {
+        kind: "remedy_result", nodeId: l.nodeId, nodeTitle: node.title, beat: beatOf("practice"),
+        correct: !!rr.correct, gapNodeId: rr.gapNodeId || null, stop: rr.stop || null,
+        withinLimit: rr.withinLimit !== false, message: rr.message || "记住这句小提示。",
+        action: { type: "resume_practice", label: "接着练" },
       };
     }
     if (l.step === "authoring") {
@@ -510,6 +545,48 @@ function renderAuthoring() {
   app.append(...kids);
 }
 
+function renderStuckCard() {
+  setBubble(BUBBLE.stuck);
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("div", { class: "stuck-card" },
+      h("div", { class: "stuck-tag" }, "卡点小卡"),
+      h("div", { class: "stuck-msg" }, screen.message || ""),
+    ),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "start_remedy" }) }, screen.action?.label || "30 秒补救")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderRemedyQuestion() {
+  setBubble(BUBBLE.remedy);
+  const display = input === "" ? "?" : input;
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("div", { class: "sub" }, `30 秒补救 · ${screen.nodeTitle || ""}`),
+    screen.detail ? h("p", { class: "sub" }, screen.detail) : null,
+    h("div", { class: "prompt" }, screen.prompt),
+    h("div", { class: "display" }, display),
+    numberPad(),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => submit() }, "就这个")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderRemedyResult() {
+  setBubble(BUBBLE.remedyDone);
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("div", { class: "stuck-card" },
+      h("div", { class: "stuck-tag" }, "小提示"),
+      h("div", { class: "stuck-msg" }, screen.message || ""),
+    ),
+    screen.withinLimit === false ? h("p", { class: "sub" }, "超过 30 秒也没关系，慢慢来。") : null,
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "resume_practice" }) }, screen.action?.label || "接着练")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
 function renderGateFailed() {
   setBubble(BUBBLE.gateFail);
   app.append(
@@ -566,7 +643,7 @@ function renderDone() {
 }
 
 window.addEventListener("keydown", (e) => {
-  const numeric = screen && (screen.kind === "question" || screen.kind === "check_question" || screen.kind === "lesson_practice" || screen.kind === "lesson_warmup");
+  const numeric = screen && (screen.kind === "question" || screen.kind === "check_question" || screen.kind === "lesson_practice" || screen.kind === "lesson_warmup" || screen.kind === "remedy_question");
   if (!numeric) return;
   if (/^[0-9]$/.test(e.key)) press(e.key);
   else if (e.key === "Backspace") { input = input.slice(0, -1); render(); }

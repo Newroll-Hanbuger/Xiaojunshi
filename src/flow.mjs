@@ -1,6 +1,10 @@
 // 全流程引擎：零摸底起步（默认从三上第一块开始）+ 试金石点亮；没过就进一节课（热身→教具→练习→讲清→过闸）。
 // 与 legacy 简单流（content 无 entry 配置时）共用同一个 step 签名。
 import { validateL2 } from "./authoring.mjs";
+import {
+  classifyAnswer, updateRtBaseline, planBacktrack, cardMessage, triageEvidence,
+  DEFAULT_BASELINE_MS, REMEDY_LIMIT_MS, BACKTRACK_MAX_DEPTH,
+} from "./diagnosis.mjs";
 
 export const LESSON_BEATS = [
   { key: "warmup", label: "旧题热身", minutes: 3 },
@@ -315,6 +319,77 @@ function advancePractice(s, content, now, ev, newId) {
   return l.explainCorrect ? evaluateGate(s, content, now, ev, newId) : startExplain(s, content, now, ev, newId);
 }
 
+function recordTriage(s, content, { item, value, correct, rtMs, mode, sessionId }, ev, now, newId) {
+  const baselineMs = s.rtBaseline?.medianMs || DEFAULT_BASELINE_MS;
+  const diag = classifyAnswer({ item, value, correct, rtMs, baselineMs });
+  if (!diag) return null;
+  const evidence = triageEvidence({ ...diag, rtMs });
+  ev.push(newEvent(newId, "triage", now, {
+    sessionId, mode, itemId: item.id, nodeId: item.nodeId,
+    category: diag.category, confidence: diag.confidence, fingerprintId: diag.fingerprintId,
+    slow: diag.slow, wordy: diag.wordy, rtMs, baselineMs, thresholdMs: diag.thresholdMs, evidence,
+  }));
+  if (!s.triageLog) s.triageLog = [];
+  s.triageLog.push({
+    at: now, itemId: item.id, nodeId: item.nodeId, mode,
+    category: diag.category, confidence: diag.confidence, fingerprintId: diag.fingerprintId,
+    slow: diag.slow, wordy: diag.wordy, rtMs, baselineMs, evidence,
+  });
+  if (s.triageLog.length > 20) s.triageLog.shift();
+  return diag;
+}
+
+function stuckCardScreen(s, content) {
+  const l = s.lesson;
+  const p = l.pending || {};
+  return {
+    kind: "stuck_card", nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId), beat: beatOf("practice"),
+    category: p.category, confidence: p.confidence,
+    message: p.message || cardMessage(p.category, { nodeTitle: titleOf(content, l.nodeId) }),
+    backtrack: p.probe ? { targetNodeId: p.probe.targetNodeId, depth: p.probe.depth, itemId: p.probe.itemId } : null,
+    action: { type: "start_remedy", label: "30 秒补救" },
+  };
+}
+
+function startRemedy(s, content, now, ev, newId) {
+  const l = s.lesson;
+  const p = l.pending || {};
+  let mode = "remedy", targetNodeId = l.nodeId, itemId = null, depth = 0;
+  if (p.probe) {
+    mode = "backtrack"; targetNodeId = p.probe.targetNodeId; itemId = p.probe.itemId; depth = p.probe.depth;
+  } else {
+    const its = (content.items || []).filter((i) => i.nodeId === l.nodeId && i.id !== p.itemId);
+    const pick = its.find((i) => i.kind === "practice") || its[0] || itemById(content, p.itemId);
+    itemId = pick ? pick.id : p.itemId;
+  }
+  l.remedy = { mode, targetNodeId, itemId, depth, startedAt: now, sourceItemId: p.itemId };
+  l.step = "remedy";
+  l.currentItemId = itemId;
+  l.presentedAt = now;
+  s.current = { kind: "remedy_question", nodeId: targetNodeId, itemId };
+  ev.push(newEvent(newId, "item_present", now, {
+    sessionId: s.session.id, itemId, nodeId: targetNodeId, mode: "remedy", source: mode,
+  }));
+  const item = itemById(content, itemId);
+  return {
+    kind: "remedy_question", nodeId: targetNodeId, nodeTitle: titleOf(content, targetNodeId),
+    itemId, prompt: item.prompt, input: "numeric", beat: beatOf("practice"),
+    timeLimitMs: REMEDY_LIMIT_MS, progress: { index: 1, total: 1 },
+    detail: mode === "backtrack" ? "30 秒补救：试一道更早的小题，看看卡在哪。" : "30 秒补救：再看一道同类题。",
+  };
+}
+
+function remedyResultScreen(s, content) {
+  const l = s.lesson;
+  const r = l.remedyResult || {};
+  return {
+    kind: "remedy_result", nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId), beat: beatOf("practice"),
+    correct: !!r.correct, gapNodeId: r.gapNodeId || null, stop: r.stop || null, withinLimit: r.withinLimit !== false,
+    message: r.message || "记住这句小提示。",
+    action: { type: "resume_practice", label: "接着练" },
+  };
+}
+
 function endLessonSession(s, content, now, ev, newId, reason, title) {
   ev.push(newEvent(newId, "session_end", now, {
     sessionId: s.session.id, reason, totals: { answered: s.totals.answered, correct: s.totals.correct },
@@ -363,6 +438,9 @@ function resumePaused(s, content, now, ev, newId) {
     }
     if (l.step === "explain") return startExplain(s, content, now, ev, newId);
     if (l.step === "authoring") return authoringScreen(s, content, null);
+    if (l.step === "stuck") return stuckCardScreen(s, content);
+    if (l.step === "remedy") return startRemedy(s, content, now, ev, newId);
+    if (l.step === "remedy_result") return remedyResultScreen(s, content);
     if (l.step === "gate_failed") return gateFailedScreen(s, content);
     return teachScreen(s, content);
   }
@@ -500,7 +578,9 @@ export function stepFull({ content, state, action, now, newId }) {
         s.totals.answered += 1;
         if (correct) s.totals.correct += 1;
         push("answer", { sessionId: s.session.id, itemId: item.id, nodeId: item.nodeId, answer: value, correct, rtMs, mode: "practice", attempt });
+        const diag = recordTriage(s, content, { item, value, correct, rtMs, mode: "practice", sessionId: s.session.id }, ev, now, newId);
         if (correct) {
+          s.rtBaseline = updateRtBaseline(s.rtBaseline, rtMs);
           l.correct[item.id] = true;
           return { state: s, events: ev, screen: advancePractice(s, content, now, ev, newId) };
         }
@@ -524,10 +604,83 @@ export function stepFull({ content, state, action, now, newId }) {
         l.correct[item.id] = false;
         l.mistakes.push(item.id);
         push("mistake", { sessionId: s.session.id, nodeId: l.nodeId, itemId: item.id, attempts: attempt });
-        return { state: s, events: ev, screen: advancePractice(s, content, now, ev, newId) };
+
+        // 四路分诊 + 回溯规划（命中指纹的「概念没懂」才回溯；低置信/无指纹只发卡点卡）
+        let category = diag?.category || "concept";
+        let confidence = diag?.confidence || "low";
+        let fingerprintId = diag?.fingerprintId || null;
+        let probe = null;
+        if (category === "concept" && confidence === "high" && fingerprintId) {
+          probe = planBacktrack(content, l.nodeId, { maxDepth: BACKTRACK_MAX_DEPTH });
+          if (!probe) confidence = "low";     // 探满 2 层没有可用前置题 → 低置信停
+        }
+        if (!probe && category === "concept" && confidence === "high") confidence = "low";
+        const message = cardMessage(category, { nodeTitle: titleOf(content, l.nodeId) });
+        l.pending = { itemId: item.id, category, confidence, fingerprintId, probe, message };
+        l.step = "stuck";
+        s.current = { kind: "stuck_card", nodeId: l.nodeId };
+        push("stuck_card", {
+          sessionId: s.session.id, nodeId: l.nodeId, itemId: item.id, category, confidence,
+          backtrack: probe ? { targetNodeId: probe.targetNodeId, depth: probe.depth, itemId: probe.itemId } : null,
+        });
+        return { state: s, events: ev, screen: stuckCardScreen(s, content) };
+      }
+
+      if (s.phase === "lesson" && s.lesson && cur.kind === "remedy_question") {
+        const l = s.lesson;
+        const item = itemById(content, l.remedy.itemId);
+        const value = formatValue(action, item);
+        const correct = judge(item, value);
+        const rtMs = Math.max(0, now - l.remedy.startedAt);
+        s.totals.answered += 1;
+        if (correct) s.totals.correct += 1;
+        push("answer", {
+          sessionId: s.session.id, itemId: item.id, nodeId: item.nodeId, answer: value, correct, rtMs,
+          mode: "remedy", source: l.remedy.mode,
+        });
+        const withinLimit = rtMs <= REMEDY_LIMIT_MS;
+        let gapNodeId, stop, message;
+        if (l.remedy.mode === "backtrack") {
+          if (correct) {
+            gapNodeId = l.nodeId; stop = "probe_correct";
+            message = `这块你其实会，卡点还在「${titleOf(content, l.nodeId)}」这一步，先记住小提示。`;
+          } else {
+            gapNodeId = l.remedy.targetNodeId; stop = "gap_found";
+            message = `找到啦：卡点在「${titleOf(content, l.remedy.targetNodeId)}」。先记住小提示，回头我们把它补上。`;
+          }
+        } else {
+          gapNodeId = l.nodeId; stop = "no_backtrack";
+          message = l.pending?.message || cardMessage(l.pending?.category, { nodeTitle: titleOf(content, l.nodeId) });
+        }
+        l.remedyResult = { gapNodeId, stop, correct, withinLimit, message };
+        l.step = "remedy_result";
+        s.current = { kind: "remedy_result", nodeId: l.nodeId };
+        push("remedy_result", {
+          sessionId: s.session.id, nodeId: l.nodeId, probeNodeId: l.remedy.targetNodeId, mode: l.remedy.mode,
+          correct, rtMs, withinLimit, depth: l.remedy.depth, gapNodeId, stop,
+        });
+        if (s.triageLog && s.triageLog.length) {
+          const last = s.triageLog[s.triageLog.length - 1];
+          if (last.itemId === l.pending?.itemId) { last.gapNodeId = gapNodeId; last.remedyCorrect = correct; last.stop = stop; }
+        }
+        return { state: s, events: ev, screen: remedyResultScreen(s, content) };
       }
 
       throw new Error("invalid_action");
+    }
+
+    case "start_remedy": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "stuck") throw new Error("invalid_action");
+      return { state: s, events: ev, screen: startRemedy(s, content, now, ev, newId) };
+    }
+
+    case "resume_practice": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "remedy_result") throw new Error("invalid_action");
+      s.lesson.pending = null;
+      s.lesson.remedy = null;
+      s.lesson.remedyResult = null;
+      s.lesson.currentItemId = null;
+      return { state: s, events: ev, screen: advancePractice(s, content, now, ev, newId) };
     }
 
     case "retry": {

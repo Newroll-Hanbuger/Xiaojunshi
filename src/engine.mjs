@@ -22,6 +22,8 @@ export function createInitialState() {
     current: null,
     lesson: null,
     paused: null,
+    rtBaseline: { samples: [], medianMs: null },
+    triageLog: [],
     sessionId: null,
     sessionStartedAt: null,
     status: "idle", // idle | presenting | feedback | done
