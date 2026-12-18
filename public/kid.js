@@ -2,6 +2,7 @@
 import { createInitialState, step } from "/src/engine.mjs";
 import { LESSON_BEATS } from "/src/flow.mjs";
 import { remainingFitnessMs, SENSE_ITEM_MS } from "/src/fluency.mjs";
+import { BUILD_ITEMS } from "/src/game-shell.mjs";
 import { createHttpStore } from "/src/store/http.mjs";
 import { createLocalStore } from "/src/store/local.mjs";
 import { createOutboxStore } from "/src/store/outbox.mjs";
@@ -182,6 +183,7 @@ function render() {
   if (!screen) return renderWelcome();
   switch (screen.kind) {
     case "welcome": return renderWelcome();
+    case "map": return renderMap();
     case "check_question": return renderCheckQuestion();
     case "check_passed": return renderCheckPassed();
     case "lesson_warmup": return renderLessonWarmup();
@@ -334,6 +336,24 @@ function rebuildScreen() {
     }
     return null;
   }
+  if (state.phase === "map") {
+    const w = state.world || { materials: 0, built: [] };
+    const frontier = frontierNow();
+    const builtIds = new Set((w.built || []).map((b) => b.itemId || b.id));
+    const nextGoal = frontier[0] ? nodeTitleOf(frontier[0]) : null;
+    const nextBuild = BUILD_ITEMS.find((it) => !builtIds.has(it.id));
+    return {
+      kind: "map", title: "金满仓的洞府地图", bands: content.bands,
+      nodes: content.nodes.map((n) => ({ id: n.id, title: n.title, band: n.band, status: (state.nodes[n.id] && state.nodes[n.id].status) || "未接触" })),
+      frontier, lit: litCount(), materials: w.materials || 0, built: w.built || [],
+      buildItems: BUILD_ITEMS.map(({ id, name, cost, where, desc }) => ({ id, name, cost, where, desc })),
+      book: state.book || [],
+      objective: nextGoal ? `今日委托：点亮「${nextGoal}」` : "地图已全亮，洞府也快修好了。",
+      buildGoal: nextBuild ? `再攒 ${Math.max(0, nextBuild.cost - (w.materials || 0))} 灵砂就能建「${nextBuild.name}」` : "工地全部建好啦。",
+      notice: null,
+      cat: { key: "map", text: "军师，点一块发光的图块，咱们开工！", knowledge: null },
+    };
+  }
   if (state.phase === "fluency" && state.fluency) {
     const f = state.fluency;
     const remaining = remainingFitnessMs(state.today);
@@ -396,7 +416,7 @@ function renderWelcome() {
   }
   kids.push(
     h("p", { class: "sub" }, "从三年级上册开始。会的就快速点亮，不会的就在这儿学。点数字键作答，不用打字。"),
-    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "start" }) }, "开始第一关")),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "open_map" }) }, "打开洞府地图")),
     renderFluencyEntry(),
   );
   app.append(...kids);
@@ -681,6 +701,65 @@ function renderGateFailed() {
   );
 }
 
+function renderMap() {
+  setBubble((screen.cat && screen.cat.text) || "军师，点一块发光的图块，咱们开工！");
+  const w = { materials: screen.materials ?? 0, built: screen.built || [] };
+  const items = screen.buildItems || [];
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const builtIds = new Set(w.built.map((b) => b.itemId || b.id));
+  const baseBuilt = w.built.map((b) => byId.get(b.itemId || b.id)).filter((it) => it && it.where === "洞府");
+  const catBuilt = w.built.map((b) => byId.get(b.itemId || b.id)).filter((it) => it && it.where === "金满仓");
+
+  app.append(
+    h("div", { class: "world-head" },
+      h("h1", { class: "title", style: "margin:0;font-size:20px" }, "金满仓的洞府"),
+      h("span", { class: "materials" }, `灵砂 ${w.materials}`),
+    ),
+    h("div", { class: "world-scene" + (w.built.length ? " has-buildings" : "") },
+      h("div", { class: "scene-row" }, h("b", {}, "洞府里："), ...(baseBuilt.length ? baseBuilt.map((it) => h("span", { class: "built-chip" }, it.name)) : [h("span", { class: "muted" }, "还空着")])),
+      h("div", { class: "scene-row" }, h("b", {}, "金满仓身上："), ...(catBuilt.length ? catBuilt.map((it) => h("span", { class: "built-chip" }, it.name)) : [h("span", { class: "muted" }, "只有金链子")])),
+    ),
+    screen.notice ? h("div", { class: "receipt" }, screen.notice) : null,
+    h("p", { class: "sub", style: "text-align:left;margin:8px 0 2px" }, screen.objective || ""),
+    h("p", { class: "sub", style: "text-align:left;margin:2px 0 8px" }, screen.buildGoal || ""),
+  );
+
+  // 地图：按年级带分组，只有外沿节点可点
+  const frontier = new Set(screen.frontier || []);
+  for (const band of screen.bands || []) {
+    const ns = (screen.nodes || []).filter((n) => n.band === band);
+    app.append(h("div", { class: "map-band" },
+      h("div", { class: "map-band-title" }, `${band} · ${ns.filter((n) => n.status === "已会").length}/${ns.length} 已亮`),
+      h("div", { class: "map-nodes" }, ...ns.map((n) => {
+        const lit = n.status === "已会";
+        const canGo = frontier.has(n.id);
+        const cls = "node" + (lit ? " lit" : canGo ? " open" : n.status === "默认" ? " assumed" : " dim");
+        const label = lit ? "已亮" : canGo ? "可去" : n.status === "默认" ? "默认" : n.status === "待确认" ? "待确认" : "未开";
+        return h("button", {
+          class: cls, title: n.title, disabled: canGo ? null : "true",
+          onclick: canGo ? () => dispatch({ type: "start", nodeId: n.id }) : null,
+        }, h("span", { class: "node-name" }, n.title), h("span", { class: "node-tag" }, label));
+      }))),
+    );
+  }
+
+  // 工地：用灵砂建东西
+  app.append(h("div", { class: "auth-step" }, "工地（花灵砂，看得见的变化）"));
+  app.append(h("div", { class: "build-list" }, ...items.map((it) => {
+    const owned = builtIds.has(it.id);
+    const afford = w.materials >= it.cost;
+    return h("button", {
+      class: "build-item" + (owned ? " owned" : afford ? " afford" : ""),
+      disabled: owned || !afford ? "true" : null,
+      onclick: () => dispatch({ type: "build", itemId: it.id }),
+    }, `${owned ? "已建" : "建"}「${it.name}」· ${it.cost} 灵砂（${it.where}）`);
+  })));
+
+  const bookEl = renderBook(screen.book);
+  if (bookEl) app.append(bookEl);
+  app.append(renderFluencyEntry());
+}
+
 function renderSprintQuestion() {
   setBubble(BUBBLE.sprint);
   const display = input === "" ? "?" : input;
@@ -795,6 +874,7 @@ function renderDone() {
     renderBook(screen.book),
     h("div", { class: "actions" },
       h("button", { class: "btn", onclick: () => dispatch({ type: "resume" }) }, screen.action?.label || "接着来"),
+      h("button", { class: "btn plain", onclick: () => dispatch({ type: "open_map" }) }, "回洞府地图"),
     ),
     renderFluencyEntry(),
   );
@@ -823,7 +903,7 @@ async function boot() {
     state = remote || createInitialState();
     screen = null;
   }
-  const KNOWN = ["idle", "check", "lesson", "done"];
+  const KNOWN = ["idle", "check", "lesson", "done", "map"];
   if (!KNOWN.includes(state.phase)) { state = createInitialState(); screen = null; }
   setInterval(() => { outbox.flush().catch(() => {}); }, 15000);
   window.addEventListener("online", () => { outbox.flush().catch(() => {}); });

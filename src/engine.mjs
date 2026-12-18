@@ -27,6 +27,7 @@ export function createInitialState() {
     fluency: null,
     fluencyReturn: null,
     fluencyLog: [],
+    world: { materials: 0, built: [] },
     sessionId: null,
     sessionStartedAt: null,
     status: "idle", // idle | presenting | feedback | done

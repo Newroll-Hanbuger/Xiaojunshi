@@ -12,6 +12,7 @@ import {
 import {
   CAT_LINES, ensureCat, knowledgeOf, setKnowledge, nextLine, catTryAnswer,
 } from "./cat.mjs";
+import { MATERIAL_AWARDS, BUILD_ITEMS, findBuildItem } from "./game-shell.mjs";
 
 export const LESSON_BEATS = [
   { key: "warmup", label: "旧题热身", minutes: 3 },
@@ -105,7 +106,8 @@ function checkPassedScreen(s, content, nodeId, via) {
     lit: countLit(s.nodes), done,
     nextNodeId: next, nextNodeTitle: next ? titleOf(content, next) : null, frontier,
     book: structuredClone(s.book || []),
-    action: { type: done ? "end" : "next_node", label: done ? "收尾" : "下一块" },
+    materials: ensureWorld(s).materials, built: structuredClone(ensureWorld(s).built),
+    action: { type: done ? "end" : "open_map", label: done ? "收尾" : "回地图选下一块" },
   };
 }
 
@@ -143,8 +145,10 @@ function addBookEntry(s, content, entry, ev, now, newId) {
   s.book.push(rec);
   if (!s.today) s.today = { day: null, reviewMs: 0, sprintMs: 0, authoringCount: 0 };
   s.today.authoringCount = (s.today.authoringCount || 0) + 1;
+  const total = award(s, MATERIAL_AWARDS.authoring);
   ev.push(newEvent(newId, "authoring_valid", now, {
     sessionId: s.session.id, kind: rec.kind, entryId: rec.id, answer: rec.answer, author: rec.author,
+    materialsAwarded: MATERIAL_AWARDS.authoring, materialsTotal: total,
   }));
   return rec;
 }
@@ -304,8 +308,10 @@ function evaluateGate(s, content, now, ev, newId) {
   const m = gateMissing(content, l);
   if (m.missing.length === 0) {
     s.nodes[l.nodeId] = { status: "已会" };
+    const matTotal = award(s, MATERIAL_AWARDS.gate_pass);
     ev.push(newEvent(newId, "node_lit", now, {
       sessionId: s.session.id, nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId), via: "gate",
+      materialsAwarded: MATERIAL_AWARDS.gate_pass, materialsTotal: matTotal,
     }));
     setKnowledge(catState(s), l.nodeId, "教过");
     const catInfo = emitCatLine(s, "collect", { knowledge: "教过", node: titleOf(content, l.nodeId) }, ev, now, newId, s.session.id);
@@ -401,6 +407,50 @@ function remedyResultScreen(s, content) {
   };
 }
 
+function ensureWorld(s) {
+  if (!s.world || typeof s.world !== "object") s.world = { materials: 0, built: [] };
+  if (typeof s.world.materials !== "number" || !Number.isFinite(s.world.materials)) s.world.materials = 0;
+  if (!Array.isArray(s.world.built)) s.world.built = [];
+  return s.world;
+}
+
+function initNodes(s, content) {
+  const entry = content.entry;
+  if (s.nodes && Object.keys(s.nodes).length) return s.nodes;
+  s.nodes = {};
+  for (const n of content.nodes) {
+    s.nodes[n.id] = { status: (entry?.assumedBands || []).includes(n.band) ? "默认" : "未接触" };
+  }
+  return s.nodes;
+}
+
+function award(s, amount) {
+  const w = ensureWorld(s);
+  w.materials += amount;
+  return w.materials;
+}
+
+function mapScreen(s, content, notice = null) {
+  const w = ensureWorld(s);
+  const frontier = computeFrontier(content, s.nodes);
+  const builtIds = new Set(w.built.map((b) => b.itemId || b.id));
+  const nextGoal = frontier[0] ? titleOf(content, frontier[0]) : null;
+  const nextBuild = BUILD_ITEMS.find((it) => !builtIds.has(it.id));
+  return {
+    kind: "map", title: "金满仓的洞府地图",
+    bands: content.bands,
+    nodes: content.nodes.map((n) => ({ id: n.id, title: n.title, band: n.band, status: s.nodes[n.id]?.status || "未接触" })),
+    frontier, lit: countLit(s.nodes), materials: w.materials,
+    built: structuredClone(w.built),
+    buildItems: BUILD_ITEMS.map(({ id, name, cost, where, desc }) => ({ id, name, cost, where, desc })),
+    book: structuredClone(s.book || []),
+    objective: nextGoal ? `今日委托：点亮「${nextGoal}」` : "地图已全亮，洞府也快修好了。",
+    buildGoal: nextBuild ? `再攒 ${Math.max(0, nextBuild.cost - w.materials)} 灵砂就能建「${nextBuild.name}」` : "工地全部建好啦。",
+    notice: notice || null,
+    cat: { key: "map", text: notice || "军师，点一块发光的图块，咱们开工！", knowledge: null },
+  };
+}
+
 function catState(s) {
   s.cat = ensureCat(s.cat);
   return s.cat;
@@ -449,6 +499,7 @@ function doneScreenFromState(s) {
     kind: "done", title: "今天到这儿", beat: beatOf("settle"),
     summary: { answered: s.totals?.answered || 0, correct: s.totals?.correct || 0, lit: countLit(s.nodes) },
     book: structuredClone(s.book || []),
+    materials: ensureWorld(s).materials, built: structuredClone(ensureWorld(s).built),
     action: { type: "resume", label: "接着来" },
   };
 }
@@ -520,7 +571,7 @@ function finishSprint(s, content, now, ev, newId, reason) {
 }
 
 function startFluency(s, content, mode, now, ev, newId) {
-  if (s.phase !== "idle" && s.phase !== "done") throw new Error("invalid_action");
+  if (s.phase !== "idle" && s.phase !== "done" && s.phase !== "map") throw new Error("invalid_action");
   const remaining = remainingFitnessMs(s.today);
   if (remaining < MIN_FITNESS_SLOT_MS) return fluencyClosedScreen(remaining);
   const ret = { phase: s.phase, current: s.current ? structuredClone(s.current) : null, paused: s.paused ? structuredClone(s.paused) : null };
@@ -570,6 +621,7 @@ function endLessonSession(s, content, now, ev, newId, reason, title) {
     beat: beatOf("settle"),
     summary: { answered: s.totals.answered, correct: s.totals.correct, lit: countLit(s.nodes) },
     book: structuredClone(s.book || []),
+    materials: ensureWorld(s).materials, built: structuredClone(ensureWorld(s).built),
     cat: catInfo,
     action: { type: "resume", label: "接着来" },
   };
@@ -675,12 +727,17 @@ export function stepFull({ content, state, action, now, newId }) {
     }
 
     case "start": {
-      if (s.phase !== "idle") throw new Error("invalid_action");
+      if (s.phase !== "idle" && s.phase !== "map") throw new Error("invalid_action");
       const entry = content.entry;
       if (!entry || !entry.startNodeId) throw new Error("no_entry");
-      s.nodes = {};
-      for (const n of content.nodes) {
-        s.nodes[n.id] = { status: (entry.assumedBands || []).includes(n.band) ? "默认" : "未接触" };
+      initNodes(s, content);
+      let target = entry.startNodeId;
+      if (action.nodeId) {
+        const frontier = computeFrontier(content, s.nodes);
+        if (!frontier.includes(action.nodeId)) throw new Error("node_not_available");
+        target = action.nodeId;
+      } else if (s.phase === "map") {
+        target = computeFrontier(content, s.nodes)[0] || entry.startNodeId;
       }
       s.totals = { answered: 0, correct: 0 };
       s.lesson = null;
@@ -690,7 +747,48 @@ export function stepFull({ content, state, action, now, newId }) {
       s.phase = "check";
       s.current = null;
       push("session_start", { sessionId: sid, kind: "check" });
-      return { state: s, events: ev, screen: presentCheck(s, content, entry.startNodeId, 0, now, ev, newId) };
+      return { state: s, events: ev, screen: presentCheck(s, content, target, 0, now, ev, newId) };
+    }
+
+    case "open_map": {
+      if (s.phase === "check" && s.current && s.current.kind === "check_passed") {
+        if (!s.current.done && s.session) {
+          push("session_end", { sessionId: s.session.id, reason: "early", totals: { answered: s.totals.answered, correct: s.totals.correct } });
+        }
+        s.current = null;
+        s.lesson = null;
+      } else if (s.phase !== "idle" && s.phase !== "map" && s.phase !== "done") {
+        throw new Error("invalid_action");
+      } else if (s.phase === "idle" || s.phase === "done") {
+        initNodes(s, content);
+      }
+      if (s.phase === "done") s.paused = null;
+      s.phase = "map";
+      s.current = { kind: "map" };
+      return { state: s, events: ev, screen: mapScreen(s, content, null) };
+    }
+
+    case "build": {
+      if (s.phase !== "map") throw new Error("invalid_action");
+      const w = ensureWorld(s);
+      const item = findBuildItem(action.itemId);
+      if (!item) throw new Error("unknown_build_item");
+      const owned = w.built.some((b) => (b.itemId || b.id) === item.id);
+      if (owned) return { state: s, events: ev, screen: mapScreen(s, content, `「${item.name}」已经建好了。`) };
+      if (w.materials < item.cost) {
+        return { state: s, events: ev, screen: mapScreen(s, content, `灵砂还不够：建「${item.name}」要 ${item.cost}，现在只有 ${w.materials}。再去点亮一块吧。`) };
+      }
+      w.materials -= item.cost;
+      w.built.push({ itemId: item.id, at: now });
+      const cat = emitCatLine(s, "praise", {}, ev, now, newId, null);
+      ev.push(newEvent(newId, "world_build", now, {
+        itemId: item.id, name: item.name, cost: item.cost, materialsLeft: w.materials, where: item.where,
+      }));
+      const notice = `${cat.text}「${item.name}」建好了！`;
+      const screen = mapScreen(s, content, notice);
+      screen.cat = { key: "praise", text: notice, knowledge: null };
+      screen.builtJustNow = item.id;
+      return { state: s, events: ev, screen };
     }
 
     case "resume": {
@@ -738,13 +836,14 @@ export function stepFull({ content, state, action, now, newId }) {
       const f = s.fluency;
       ev.push(newEvent(newId, "session_end", now, { sessionId: f.sessionId, reason: "early", totals: { answered: 0, correct: 0 } }));
       restoreFluencyReturn(s);
-      const screen = s.phase === "done" ? doneScreenFromState(s) : { kind: "welcome" };
+      const screen = s.phase === "done" ? doneScreenFromState(s) : s.phase === "map" ? mapScreen(s, content, null) : { kind: "welcome" };
       return { state: s, events: ev, screen };
     }
 
     case "fluency_exit": {
       if (s.phase === "fluency") throw new Error("invalid_action");
       if (s.phase === "done") return { state: s, events: ev, screen: doneScreenFromState(s) };
+      if (s.phase === "map") return { state: s, events: ev, screen: mapScreen(s, content, null) };
       if (s.phase === "idle") return { state: s, events: ev, screen: { kind: "welcome" } };
       throw new Error("invalid_action");
     }
@@ -833,7 +932,11 @@ export function stepFull({ content, state, action, now, newId }) {
             return { state: s, events: ev, screen: presentCheck(s, content, cur.nodeId, cur.step + 1, now, ev, newId) };
           }
           s.nodes[cur.nodeId] = { status: "已会" };
-          push("node_lit", { sessionId: s.session.id, nodeId: cur.nodeId, nodeTitle: titleOf(content, cur.nodeId), via: "check" });
+          const matTotal = award(s, MATERIAL_AWARDS.check_pass);
+          push("node_lit", {
+            sessionId: s.session.id, nodeId: cur.nodeId, nodeTitle: titleOf(content, cur.nodeId), via: "check",
+            materialsAwarded: MATERIAL_AWARDS.check_pass, materialsTotal: matTotal,
+          });
           return { state: s, events: ev, screen: checkPassedScreen(s, content, cur.nodeId, "check") };
         }
         // 试金石没过：不点亮，直接进这节课
@@ -941,9 +1044,12 @@ export function stepFull({ content, state, action, now, newId }) {
         l.remedyResult = { gapNodeId, stop, correct, withinLimit, message };
         l.step = "remedy_result";
         s.current = { kind: "remedy_result", nodeId: l.nodeId };
+        let matAwarded = 0, matTotal = null;
+        if (correct) { matAwarded = MATERIAL_AWARDS.remedy; matTotal = award(s, matAwarded); }
         push("remedy_result", {
           sessionId: s.session.id, nodeId: l.nodeId, probeNodeId: l.remedy.targetNodeId, mode: l.remedy.mode,
           correct, rtMs, withinLimit, depth: l.remedy.depth, gapNodeId, stop,
+          materialsAwarded: matAwarded, materialsTotal: matTotal,
         });
         if (s.triageLog && s.triageLog.length) {
           const last = s.triageLog[s.triageLog.length - 1];
