@@ -20,6 +20,8 @@ export function createInitialState() {
     cat: { taught: {} },
     session: null,
     current: null,
+    lesson: null,
+    paused: null,
     sessionId: null,
     sessionStartedAt: null,
     status: "idle", // idle | presenting | feedback | done

@@ -1,5 +1,19 @@
-// 全流程引擎：零摸底起步（默认从三年级上册开始）+ 每块「试金石」点亮 → 没过就转教学。
+// 全流程引擎：零摸底起步（默认从三上第一块开始）+ 试金石点亮；没过就进一节课（热身→教具→练习→讲清→过闸）。
 // 与 legacy 简单流（content 无 entry 配置时）共用同一个 step 签名。
+
+export const LESSON_BEATS = [
+  { key: "warmup", label: "旧题热身", minutes: 3 },
+  { key: "teach", label: "教具与例题", minutes: 5 },
+  { key: "practice", label: "闯关练习", minutes: 4 },
+  { key: "explain", label: "讲清", minutes: 3 },
+  { key: "settle", label: "结算", minutes: 1 },
+];
+export const LESSON_CAP_MS = LESSON_BEATS.reduce((n, b) => n + b.minutes, 0) * 60_000; // 16 分钟硬上限
+
+function beatOf(key) {
+  const i = LESSON_BEATS.findIndex((b) => b.key === key);
+  return i < 0 ? null : { ...LESSON_BEATS[i], index: i + 1, total: LESSON_BEATS.length };
+}
 
 const itemById = (content, id) => content.items.find((i) => i.id === id);
 const nodeById = (content, id) => content.nodes.find((n) => n.id === id);
@@ -44,6 +58,16 @@ function checkItemsFor(content, nodeId) {
   return ids;
 }
 
+const baseItems = (content, nodeId) => (content.items || []).filter((i) => i.nodeId === nodeId).map((i) => i.id);
+const hintFor = (node, item) => `再读一遍题，想想「${node?.card?.skill || "关键做法"}」，这一步别急。`;
+
+function formatValue(action, item) {
+  return String(action.value ?? "").trim();
+}
+function judge(item, value) {
+  return value !== "" && Number.isFinite(Number(value)) && Number(value) === Number(item.answer);
+}
+
 function presentCheck(s, content, nodeId, stepIdx, now, ev, newId) {
   const ids = checkItemsFor(content, nodeId);
   const item = itemById(content, ids[stepIdx]);
@@ -54,27 +78,294 @@ function presentCheck(s, content, nodeId, stepIdx, now, ev, newId) {
   }));
   return {
     kind: "check_question", itemId: item.id, nodeId, nodeTitle: titleOf(content, nodeId),
-    prompt: item.prompt, input: "numeric",
-    progress: { index: stepIdx + 1, total: ids.length },
+    prompt: item.prompt, input: "numeric", progress: { index: stepIdx + 1, total: ids.length },
+  };
+}
+
+function checkPassedScreen(s, content, nodeId, via) {
+  const frontier = computeFrontier(content, s.nodes);
+  const next = frontier[0] || null;
+  const done = frontier.length === 0;
+  s.phase = "check";
+  s.current = { kind: "check_passed", nodeId, done };
+  return {
+    kind: "check_passed", nodeId, nodeTitle: titleOf(content, nodeId), via,
+    lit: countLit(s.nodes), done,
+    nextNodeId: next, nextNodeTitle: next ? titleOf(content, next) : null, frontier,
+    action: { type: done ? "end" : "next_node", label: done ? "收尾" : "下一块" },
+  };
+}
+
+function teachScreen(s, content) {
+  const l = s.lesson;
+  const node = nodeById(content, l.nodeId);
+  const mode = l.teachMode || "first";
+  s.current = { kind: "lesson_teach", nodeId: l.nodeId };
+  return {
+    kind: "lesson_teach", nodeId: l.nodeId, nodeTitle: node?.title || l.nodeId,
+    beat: beatOf("teach"), mode,
+    title: mode === "reteach" ? "换个说法再看一遍" : "先看一个例子",
+    card: {
+      definition: node?.card?.definition || "",
+      skill: node?.card?.skill || "",
+      example: node?.card?.example || "",
+      boundaryCase: node?.card?.boundaryCase || "",
+    },
+    action: { type: "teach_done", label: mode === "reteach" ? "看懂了，再练一次" : "看懂了，开始练" },
+  };
+}
+
+function presentWarmup(s, content, now, ev, newId) {
+  const l = s.lesson;
+  const id = l.warmupItems[l.warmupPos];
+  const item = itemById(content, id);
+  l.step = "warmup";
+  l.currentItemId = id;
+  l.presentedAt = now;
+  s.current = { kind: "lesson_warmup", nodeId: item.nodeId, itemId: id };
+  ev.push(newEvent(newId, "item_present", now, { sessionId: s.session.id, itemId: id, nodeId: item.nodeId, mode: "warmup" }));
+  return {
+    kind: "lesson_warmup", nodeId: item.nodeId, nodeTitle: titleOf(content, item.nodeId),
+    itemId: item.id, prompt: item.prompt, input: "numeric",
+    progress: { index: l.warmupPos + 1, total: l.warmupItems.length }, beat: beatOf("warmup"),
+  };
+}
+
+function presentPractice(s, content, now, ev, newId) {
+  const l = s.lesson;
+  const id = l.practiceQueue[l.practicePos];
+  const item = itemById(content, id);
+  l.step = "practice";
+  l.currentItemId = id;
+  l.presentedAt = now;
+  s.current = { kind: "lesson_practice", nodeId: l.nodeId, itemId: id };
+  ev.push(newEvent(newId, "item_present", now, { sessionId: s.session.id, itemId: id, nodeId: item.nodeId, mode: "practice" }));
+  const kindLabel = item.kind === "variant" ? (item.transfer ? "换情境变式" : "变式") : "练习";
+  return {
+    kind: "lesson_practice", nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId),
+    itemId: item.id, prompt: item.prompt, input: "numeric", kindLabel,
+    progress: { index: l.practicePos + 1, total: l.practiceQueue.length }, beat: beatOf("practice"),
+  };
+}
+
+function explainScreen(s, content, wrong = false) {
+  const l = s.lesson;
+  const node = nodeById(content, l.nodeId);
+  const ex = node?.explain || { prompt: `讲清「${titleOf(content, l.nodeId)}」：关键是什么？`, options: [] };
+  s.current = { kind: "lesson_explain", nodeId: l.nodeId };
+  return {
+    kind: "lesson_explain", nodeId: l.nodeId, nodeTitle: node?.title || l.nodeId,
+    prompt: ex.prompt, options: [...ex.options], wrong: !!wrong,
+    detail: wrong ? "再想一想：哪个才是这一块的关键做法？" : "",
+    beat: beatOf("explain"), action: { type: "choose", label: "就选这个" },
+  };
+}
+
+function gateMissing(content, l) {
+  const nodeId = l.nodeId;
+  const variants = (content.items || []).filter((i) => i.nodeId === nodeId && i.kind === "variant");
+  const variantOk = variants.filter((v) => l.correct[v.id] === true).length;
+  const transferOk = variants.some((v) => v.transfer && l.correct[v.id] === true);
+  const missing = [];
+  if (variantOk < 2) missing.push(`变式还差 ${2 - variantOk} 道（需要 2 道）`);
+  if (!transferOk) missing.push("换情境的变式还没过");
+  if (!l.explainCorrect) missing.push("还没讲清关键做法");
+  return { nodeId, variants, variantOk, transferOk, missing };
+}
+
+function gateFailedScreen(s, content) {
+  const l = s.lesson;
+  const m = gateMissing(content, l);
+  s.current = { kind: "gate_failed", nodeId: l.nodeId };
+  return {
+    kind: "gate_failed", nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId),
+    beat: beatOf("practice"), missing: m.missing,
+    detail: "别急，换条路再来一次：再看一遍教具，或者把没过的变式再练一次。",
+    actions: [
+      { type: "retry_practice", label: "再练一次" },
+      { type: "reteach", label: "再看一遍教具" },
+      { type: "end", label: "今天就到这" },
+    ],
+  };
+}
+
+function beginPractice(s, content, retry, now, ev, newId) {
+  const l = s.lesson;
+  let queue = baseItems(content, l.nodeId);
+  if (retry) {
+    const variantIds = (content.items || []).filter((i) => i.nodeId === l.nodeId && i.kind === "variant").map((i) => i.id);
+    queue = variantIds.filter((id) => l.correct[id] !== true);
+    if (!queue.length) queue = baseItems(content, l.nodeId).filter((id) => l.correct[id] !== true);
+    for (const id of queue) { delete l.attempts[id]; delete l.correct[id]; }
+  }
+  l.practiceQueue = queue;
+  l.practicePos = 0;
+  l.step = "practice";
+  l.currentItemId = null;
+  if (!queue.length) return null;
+  return presentPractice(s, content, now, ev, newId);
+}
+
+function startExplain(s, content, now, ev, newId) {
+  const l = s.lesson;
+  l.step = "explain";
+  l.explainPresentedAt = now;
+  return explainScreen(s, content, false);
+}
+
+// 开始一节课（试金石没过时进入）
+function startLesson(s, content, nodeId, now, ev, newId) {
+  s.phase = "lesson";
+  const mastered = content.nodes.filter((n) => s.nodes[n.id]?.status === "已会" && n.id !== nodeId);
+  const warmupItems = [];
+  for (const n of mastered) {
+    const first = baseItems(content, n.id)[0];
+    if (first) warmupItems.push(first);
+    if (warmupItems.length >= 2) break;
+  }
+  s.lesson = {
+    nodeId, startedAt: now, step: null, teachMode: "first",
+    warmupItems, warmupPos: 0, currentItemId: null, presentedAt: now,
+    practiceQueue: [], practicePos: 0, attempts: {}, correct: {}, mistakes: [],
+    explainAttempts: 0, explainCorrect: false, explainPresentedAt: null, hints: [],
+  };
+  s.session = { ...s.session, kind: "lesson", targetNodeId: nodeId, lessonStartedAt: now };
+  ev.push(newEvent(newId, "lesson_open", now, { sessionId: s.session.id, nodeId }));
+  if (warmupItems.length) return presentWarmup(s, content, now, ev, newId);
+  s.lesson.step = "teach";
+  return teachScreen(s, content);
+}
+
+function advanceWarmup(s, content, now, ev, newId) {
+  const l = s.lesson;
+  l.warmupPos += 1;
+  l.currentItemId = null;
+  if (l.warmupPos < l.warmupItems.length) return presentWarmup(s, content, now, ev, newId);
+  l.step = "teach";
+  return teachScreen(s, content);
+}
+
+function evaluateGate(s, content, now, ev, newId) {
+  const l = s.lesson;
+  const m = gateMissing(content, l);
+  if (m.missing.length === 0) {
+    s.nodes[l.nodeId] = { status: "已会" };
+    ev.push(newEvent(newId, "node_lit", now, {
+      sessionId: s.session.id, nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId), via: "gate",
+    }));
+    s.lesson = null;
+    return checkPassedScreen(s, content, l.nodeId, "gate");
+  }
+  l.step = "gate_failed";
+  l.currentItemId = null;
+  ev.push(newEvent(newId, "gate_failed", now, {
+    sessionId: s.session.id, nodeId: l.nodeId, missing: m.missing, variantOk: m.variantOk, transferOk: m.transferOk,
+  }));
+  return gateFailedScreen(s, content);
+}
+
+function advancePractice(s, content, now, ev, newId) {
+  const l = s.lesson;
+  l.practicePos += 1;
+  l.currentItemId = null;
+  if (l.practicePos < l.practiceQueue.length) return presentPractice(s, content, now, ev, newId);
+  return l.explainCorrect ? evaluateGate(s, content, now, ev, newId) : startExplain(s, content, now, ev, newId);
+}
+
+function endLessonSession(s, content, now, ev, newId, reason, title) {
+  ev.push(newEvent(newId, "session_end", now, {
+    sessionId: s.session.id, reason, totals: { answered: s.totals.answered, correct: s.totals.correct },
+  }));
+  s.paused = structuredClone({
+    phase: s.phase, current: s.current, lesson: s.lesson || null,
+    session: s.session ? { ...s.session } : null,
+  });
+  s.phase = "done";
+  s.current = { kind: "done" };
+  return {
+    kind: "done", title: title || (reason === "completed" ? "这张图走完了" : "今天到这儿"),
+    beat: beatOf("settle"),
+    summary: { answered: s.totals.answered, correct: s.totals.correct, lit: countLit(s.nodes) },
+    action: { type: "resume", label: "接着来" },
   };
 }
 
 function endSession(s, content, now, ev, newId, reason) {
-  ev.push(newEvent(newId, "session_end", now, {
-    sessionId: s.session.id, reason, totals: { answered: s.totals.answered, correct: s.totals.correct },
-  }));
-  s.phase = "done";
-  s.current = { kind: "done" };
-  return {
-    kind: "done", title: reason === "completed" ? "这张图走完了" : "今天到这儿",
-    summary: { answered: s.totals.answered, correct: s.totals.correct, lit: countLit(s.nodes) },
-  };
+  const titles = { completed: "这张图走完了", early: "今天到这儿", time_cap: "到点了，今天就到这" };
+  return endLessonSession(s, content, now, ev, newId, reason, titles[reason] || "今天到这儿");
+}
+
+function resumePaused(s, content, now, ev, newId) {
+  const paused = s.paused;
+  s.paused = null;
+  const sid = newId();
+  s.session = { ...(paused.session || {}), id: sid, startedAt: now };
+  ev.push(newEvent(newId, "session_start", now, { sessionId: sid, kind: paused.phase === "lesson" ? "lesson" : "check", resumed: true }));
+
+  if (paused.phase === "lesson" && paused.lesson) {
+    s.phase = "lesson";
+    s.lesson = paused.lesson;
+    s.lesson.startedAt = now;                        // 续上的一节重新计硬上限
+    const l = s.lesson;
+    if (l.step === "warmup") {
+      l.step = "warmup";
+      return presentWarmup(s, content, now, ev, newId);
+    }
+    if (l.step === "teach") return teachScreen(s, content);
+    if (l.step === "hint") { l.step = "practice"; l.currentItemId = null; }
+    if (l.step === "practice" || l.currentItemId === null && l.step === "practice") {
+      if (!l.practiceQueue?.length) l.practiceQueue = baseItems(content, l.nodeId);
+      return presentPractice(s, content, now, ev, newId);
+    }
+    if (l.step === "explain") return startExplain(s, content, now, ev, newId);
+    if (l.step === "gate_failed") return gateFailedScreen(s, content);
+    return teachScreen(s, content);
+  }
+
+  if (paused.phase === "check" && paused.current) {
+    s.phase = "check";
+    s.lesson = null;
+    s.current = paused.current;
+    if (s.current.kind === "check") {
+      const item = itemById(content, s.current.itemId);
+      s.current.presentedAt = now;
+      ev.push(newEvent(newId, "item_present", now, {
+        sessionId: sid, itemId: item.id, nodeId: s.current.nodeId, mode: "check", checkStep: s.current.step + 1,
+      }));
+      return {
+        kind: "check_question", itemId: item.id, nodeId: s.current.nodeId, nodeTitle: titleOf(content, s.current.nodeId),
+        prompt: item.prompt, input: "numeric",
+        progress: { index: s.current.step + 1, total: s.current.checkItems.length },
+      };
+    }
+    if (s.current.kind === "check_passed") return checkPassedScreen(s, content, s.current.nodeId, "resume");
+  }
+
+  // 没有可续的屏：从外沿重新起步（保留已点亮的节点）
+  const entry = content.entry;
+  if (!s.nodes || !Object.keys(s.nodes).length) {
+    for (const n of content.nodes) s.nodes[n.id] = { status: (entry.assumedBands || []).includes(n.band) ? "默认" : "未接触" };
+  }
+  s.lesson = null;
+  const frontier = computeFrontier(content, s.nodes);
+  const target = (paused.phase === "check" || paused.phase === "lesson") && paused.lesson?.nodeId
+    ? paused.lesson.nodeId
+    : (frontier[0] || entry.startNodeId);
+  s.phase = "check";
+  s.current = null;
+  return presentCheck(s, content, target, 0, now, ev, newId);
 }
 
 export function stepFull({ content, state, action, now, newId }) {
   const s = structuredClone(state);
   const ev = [];
   const push = (type, payload) => ev.push(newEvent(newId, type, now, payload));
+
+  // 硬上限（15–18 分钟内的 16 分钟）：到点自动收尾，进度留存
+  if (s.phase === "lesson" && s.lesson && typeof s.lesson.startedAt === "number"
+      && now - s.lesson.startedAt >= LESSON_CAP_MS && action.type !== "end") {
+    return { state: s, events: ev, screen: endSession(s, content, now, ev, newId, "time_cap") };
+  }
 
   switch (action.type) {
     case "start": {
@@ -86,86 +377,174 @@ export function stepFull({ content, state, action, now, newId }) {
         s.nodes[n.id] = { status: (entry.assumedBands || []).includes(n.band) ? "默认" : "未接触" };
       }
       s.totals = { answered: 0, correct: 0 };
+      s.lesson = null;
+      s.paused = null;
       const sid = newId();
       s.session = { id: sid, startedAt: now, kind: "check" };
       s.phase = "check";
       s.current = null;
       push("session_start", { sessionId: sid, kind: "check" });
-      const screen = presentCheck(s, content, entry.startNodeId, 0, now, ev, newId);
-      return { state: s, events: ev, screen };
+      return { state: s, events: ev, screen: presentCheck(s, content, entry.startNodeId, 0, now, ev, newId) };
+    }
+
+    case "resume": {
+      if (s.phase !== "done") throw new Error("invalid_action");
+      if (!s.paused || !s.paused.session) {
+        // 直接再开一节：保留已点亮的节点，从外沿继续
+        const entry = content.entry;
+        s.nodes = s.nodes && Object.keys(s.nodes).length ? s.nodes : {};
+        if (!Object.keys(s.nodes).length) {
+          for (const n of content.nodes) s.nodes[n.id] = { status: (entry.assumedBands || []).includes(n.band) ? "默认" : "未接触" };
+        }
+        const frontier = computeFrontier(content, s.nodes);
+        const target = frontier[0] || entry.startNodeId;
+        const sid = newId();
+        s.session = { id: sid, startedAt: now, kind: "check" };
+        s.phase = "check"; s.current = null; s.lesson = null; s.paused = null;
+        s.totals = { answered: 0, correct: 0 };
+        push("session_start", { sessionId: sid, kind: "check" });
+        return { state: s, events: ev, screen: presentCheck(s, content, target, 0, now, ev, newId) };
+      }
+      return { state: s, events: ev, screen: resumePaused(s, content, now, ev, newId) };
     }
 
     case "answer": {
-      if (!s.current || s.current.kind !== "check") throw new Error("invalid_action");
-      const item = itemById(content, s.current.itemId);
-      const value = String(action.value ?? "").trim();
-      const correct = value !== "" && Number.isFinite(Number(value)) && Number(value) === Number(item.answer);
-      const rtMs = Math.max(0, now - s.current.presentedAt);
-      s.totals.answered += 1;
-      if (correct) s.totals.correct += 1;
-      push("answer", {
-        sessionId: s.session.id, itemId: item.id, nodeId: item.nodeId, answer: value, correct, rtMs, mode: "check",
-      });
-
-      if (correct) {
-        if (s.current.step + 1 < s.current.checkItems.length) {
-          const screen = presentCheck(s, content, s.current.nodeId, s.current.step + 1, now, ev, newId);
-          return { state: s, events: ev, screen };
+      const cur = s.current;
+      if (!cur) throw new Error("invalid_action");
+      if (cur.kind === "check") {
+        const item = itemById(content, cur.itemId);
+        const value = formatValue(action, item);
+        const correct = judge(item, value);
+        const rtMs = Math.max(0, now - cur.presentedAt);
+        s.totals.answered += 1;
+        if (correct) s.totals.correct += 1;
+        push("answer", { sessionId: s.session.id, itemId: item.id, nodeId: item.nodeId, answer: value, correct, rtMs, mode: "check" });
+        if (correct) {
+          if (cur.step + 1 < cur.checkItems.length) {
+            return { state: s, events: ev, screen: presentCheck(s, content, cur.nodeId, cur.step + 1, now, ev, newId) };
+          }
+          s.nodes[cur.nodeId] = { status: "已会" };
+          push("node_lit", { sessionId: s.session.id, nodeId: cur.nodeId, nodeTitle: titleOf(content, cur.nodeId), via: "check" });
+          return { state: s, events: ev, screen: checkPassedScreen(s, content, cur.nodeId, "check") };
         }
-        // 两道都过：点亮这一块
-        s.nodes[s.current.nodeId] = { status: "已会" };
-        push("node_lit", { sessionId: s.session.id, nodeId: s.current.nodeId, nodeTitle: titleOf(content, s.current.nodeId), via: "check" });
-        const frontier = computeFrontier(content, s.nodes);
-        const next = frontier[0] || null;
-        s.current = { kind: "check_passed", nodeId: s.current.nodeId, done: frontier.length === 0 };
-        return {
-          state: s, events: ev,
-          screen: {
-            kind: "check_passed",
-            nodeId: s.current.nodeId,
-            nodeTitle: titleOf(content, s.current.nodeId),
-            lit: countLit(s.nodes),
-            done: frontier.length === 0,
-            nextNodeId: next,
-            nextNodeTitle: next ? titleOf(content, next) : null,
-            frontier,
-            action: { type: frontier.length ? "next_node" : "end", label: frontier.length ? "下一块" : "收尾" },
-          },
-        };
+        // 试金石没过：不点亮，直接进这节课
+        s.nodes[cur.nodeId] = { status: "未接触" };
+        push("check_failed", { sessionId: s.session.id, nodeId: cur.nodeId, itemId: item.id });
+        return { state: s, events: ev, screen: startLesson(s, content, cur.nodeId, now, ev, newId) };
       }
 
-      // 试金石没过：不点亮，转教学
-      s.nodes[s.current.nodeId] = { status: "未接触" };
-      push("check_failed", { sessionId: s.session.id, nodeId: s.current.nodeId, itemId: item.id });
-      s.phase = "lesson";
-      s.session = { ...s.session, kind: "lesson", targetNodeId: s.current.nodeId, lessonStartedAt: now };
-      push("lesson_open", { sessionId: s.session.id, nodeId: s.current.nodeId });
-      s.current = { kind: "lesson_ready", nodeId: s.session.targetNodeId };
-      return {
-        state: s, events: ev,
-        screen: {
-          kind: "lesson_ready", nodeId: s.session.targetNodeId, nodeTitle: titleOf(content, s.session.targetNodeId),
-          title: "这块先一起学",
-          detail: "试金石没过不要紧，这里正是要学的地方。",
-          action: { type: "end", label: "今天就到这" },
-        },
-      };
+      if (s.phase === "lesson" && s.lesson && cur.kind === "lesson_warmup") {
+        const item = itemById(content, s.lesson.currentItemId);
+        const value = formatValue(action, item);
+        const correct = judge(item, value);
+        const rtMs = Math.max(0, now - s.lesson.presentedAt);
+        s.totals.answered += 1;
+        if (correct) s.totals.correct += 1;
+        push("answer", { sessionId: s.session.id, itemId: item.id, nodeId: item.nodeId, answer: value, correct, rtMs, mode: "warmup" });
+        return { state: s, events: ev, screen: advanceWarmup(s, content, now, ev, newId) };
+      }
+
+      if (s.phase === "lesson" && s.lesson && cur.kind === "lesson_practice") {
+        const l = s.lesson;
+        const item = itemById(content, l.currentItemId);
+        const value = formatValue(action, item);
+        const correct = judge(item, value);
+        const rtMs = Math.max(0, now - l.presentedAt);
+        const attempt = (l.attempts[item.id] || 0) + 1;
+        l.attempts[item.id] = attempt;
+        s.totals.answered += 1;
+        if (correct) s.totals.correct += 1;
+        push("answer", { sessionId: s.session.id, itemId: item.id, nodeId: item.nodeId, answer: value, correct, rtMs, mode: "practice", attempt });
+        if (correct) {
+          l.correct[item.id] = true;
+          return { state: s, events: ev, screen: advancePractice(s, content, now, ev, newId) };
+        }
+        if (attempt === 1) {
+          const node = nodeById(content, l.nodeId);
+          const hint = hintFor(node, item);
+          l.hints.push({ itemId: item.id, hint });
+          push("hint", { sessionId: s.session.id, nodeId: l.nodeId, itemId: item.id });
+          l.step = "hint";
+          l.currentItemId = item.id;
+          s.current = { kind: "lesson_hint", nodeId: l.nodeId, itemId: item.id };
+          return {
+            state: s, events: ev,
+            screen: {
+              kind: "lesson_hint", nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId),
+              itemId: item.id, prompt: item.prompt, hint, beat: beatOf("practice"),
+              action: { type: "retry", label: "再试一次" },
+            },
+          };
+        }
+        l.correct[item.id] = false;
+        l.mistakes.push(item.id);
+        push("mistake", { sessionId: s.session.id, nodeId: l.nodeId, itemId: item.id, attempts: attempt });
+        return { state: s, events: ev, screen: advancePractice(s, content, now, ev, newId) };
+      }
+
+      throw new Error("invalid_action");
+    }
+
+    case "retry": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "hint") throw new Error("invalid_action");
+      s.lesson.currentItemId = null;
+      return { state: s, events: ev, screen: presentPractice(s, content, now, ev, newId) };
+    }
+
+    case "teach_done": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "teach") throw new Error("invalid_action");
+      const retry = s.lesson.teachMode === "reteach";
+      s.lesson.teachMode = "first";
+      const screen = beginPractice(s, content, retry, now, ev, newId);
+      return { state: s, events: ev, screen: screen || gateFailedScreen(s, content) };
+    }
+
+    case "choose": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "explain") throw new Error("invalid_action");
+      const l = s.lesson;
+      const node = nodeById(content, l.nodeId);
+      const correctIndex = node?.explain?.correctIndex;
+      const value = Number(action.value);
+      const correct = Number.isInteger(value) && value === correctIndex;
+      const rtMs = Math.max(0, now - (l.explainPresentedAt || now));
+      l.explainAttempts += 1;
+      s.totals.answered += 1;
+      if (correct) s.totals.correct += 1;
+      push("answer", { sessionId: s.session.id, itemId: `${l.nodeId}:explain`, nodeId: l.nodeId, answer: value, correct, rtMs, mode: "explain" });
+      if (!correct) {
+        l.explainPresentedAt = now;
+        return { state: s, events: ev, screen: explainScreen(s, content, true) };
+      }
+      l.explainCorrect = true;
+      return { state: s, events: ev, screen: evaluateGate(s, content, now, ev, newId) };
+    }
+
+    case "retry_practice": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "gate_failed") throw new Error("invalid_action");
+      const screen = beginPractice(s, content, true, now, ev, newId);
+      return { state: s, events: ev, screen: screen || gateFailedScreen(s, content) };
+    }
+
+    case "reteach": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "gate_failed") throw new Error("invalid_action");
+      s.lesson.step = "teach";
+      s.lesson.teachMode = "reteach";
+      s.lesson.currentItemId = null;
+      return { state: s, events: ev, screen: teachScreen(s, content) };
     }
 
     case "next_node": {
       if (!s.current || s.current.kind !== "check_passed") throw new Error("invalid_action");
       const frontier = computeFrontier(content, s.nodes);
       if (!frontier.length) throw new Error("no_frontier");
-      const screen = presentCheck(s, content, frontier[0], 0, now, ev, newId);
-      return { state: s, events: ev, screen };
+      return { state: s, events: ev, screen: presentCheck(s, content, frontier[0], 0, now, ev, newId) };
     }
 
     case "end": {
       if (s.phase !== "check" && s.phase !== "lesson") throw new Error("invalid_action");
       if (!s.session) throw new Error("invalid_action");
-      const completed = !!(s.current && s.current.kind === "check_passed" && s.current.done);
-      const screen = endSession(s, content, now, ev, newId, completed ? "completed" : "early");
-      return { state: s, events: ev, screen };
+      const completed = s.phase === "check" && s.current && s.current.kind === "check_passed" && s.current.done;
+      return { state: s, events: ev, screen: endSession(s, content, now, ev, newId, completed ? "completed" : "early") };
     }
 
     default:

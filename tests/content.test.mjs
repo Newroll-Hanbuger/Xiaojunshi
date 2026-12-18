@@ -62,3 +62,13 @@ test("起步配置红队：entry 缺失、起点不存在、假设带与本带�
   c = structuredClone(map); c.entry.assumedBands = ["二下", "三上"];
   assert.ok(codes(c).includes("entry_bad_band"));
 });
+
+test("讲清题红队：缺 explain、选项重复、correctIndex 越界都被拒", () => {
+  const codes = (c) => lintContent(c).errors.map((e) => e.code);
+  let c = structuredClone(map); delete c.nodes[0].explain;
+  assert.ok(codes(c).includes("explain_missing"));
+  c = structuredClone(map); c.nodes[0].explain.options = ["甲", "甲", "乙"];
+  assert.ok(codes(c).includes("explain_missing"));
+  c = structuredClone(map); c.nodes[0].explain.correctIndex = 9;
+  assert.ok(codes(c).includes("explain_missing"));
+});

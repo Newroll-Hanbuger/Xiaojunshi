@@ -83,6 +83,14 @@ export function lintContent(content) {
 
   // 起步配置与出题配置（content/2 起）：零摸底起步 + 每块试金石，不再有开局摸底
   if (content.schema === "content/2") {
+    for (const n of content.nodes || []) {
+      const x = n.explain;
+      if (!x || typeof x.prompt !== "string" || !x.prompt || !Array.isArray(x.options) || x.options.length < 3
+          || !Number.isInteger(x.correctIndex) || x.correctIndex < 0 || x.correctIndex >= x.options.length
+          || new Set(x.options).size !== x.options.length) {
+        err("explain_missing", n.id);
+      }
+    }
     const e = content.entry;
     if (!e || !e.startNodeId || !e.startBand || !Array.isArray(e.assumedBands)) err("entry_missing");
     else {

@@ -60,3 +60,11 @@ th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid #eadfce; }
 th { color: var(--muted); font-weight: 500; }
 .mono { font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
 .hidden { display: none !important; }
+.teach-box { border: 2.5px solid var(--line); border-radius: 16px; background: #fff; padding: 12px 14px; margin: 12px 0; display: grid; gap: 10px; }
+.teach-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; font-size: 16px; line-height: 1.55; }
+.teach-row b { color: var(--gold-deep); font-size: 14px; }
+.teach-row.example span { font-size: 24px; font-weight: 800; }
+.choices { display: grid; gap: 10px; margin: 14px 0 4px; }
+.choice { width: 100%; text-align: left; padding: 14px 16px; font-size: 17px; font-weight: 600; line-height: 1.5; border-radius: 14px; border: 2.5px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 3px 3px 0 var(--line); }
+.choice:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
+.miss { margin: 8px 0 4px 20px; padding: 0; font-size: 15px; line-height: 1.7; }

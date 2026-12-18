@@ -1,5 +1,6 @@
 // 孩子端：只负责把屏幕描述画出来 + 把动作交给引擎 + 把事件交出去。
 import { createInitialState, step } from "/src/engine.mjs";
+import { LESSON_BEATS } from "/src/flow.mjs";
 import { createHttpStore } from "/src/store/http.mjs";
 import { createLocalStore } from "/src/store/local.mjs";
 import { createOutboxStore } from "/src/store/outbox.mjs";
@@ -13,7 +14,12 @@ const BUBBLE = {
   idle: "军师，我是金满仓。从三年级上册开始，会的就快速点亮，不会的就在这儿学。",
   check: "先试两道，会就直接点亮这一块。",
   passed: "这块图点亮了！",
-  lesson: "这块先一起学，我从你这儿学。",
+  warmup: "先热热身，做两道已经亮的题。",
+  teach: "先看一个例子，看懂了我再带你练。",
+  practice: "轮到你闯关了。",
+  hint: "没事，看一眼提示再试。",
+  explain: "用一句话讲清：这一步的关键是什么？",
+  gateFail: "别急，换条路再来一次。",
   question: "军师，这题交给你了。",
   correct: "漂亮！这一步稳了。",
   wrong: "没事，回到题上再看一眼。",
@@ -89,7 +95,11 @@ function dispatch(action) {
   }
 }
 
-// ---------- 地图辅助（只做展示用，规则以引擎为准） ----------
+// ---------- 地图与节拍辅助（只做展示，规则以引擎为准） ----------
+const nodeById = (id) => content.nodes.find((n) => n.id === id) || {};
+const nodeTitleOf = (id) => nodeById(id).title || id;
+const itemById = (id) => content.items.find((i) => i.id === id);
+
 function frontierNow() {
   const st = (id) => (state.nodes && state.nodes[id] && state.nodes[id].status) || "未接触";
   const ready = (s) => s === "已会" || s === "默认";
@@ -101,7 +111,25 @@ function frontierNow() {
     .map((n) => n.id);
 }
 const litCount = () => Object.values(state.nodes || {}).filter((n) => n.status === "已会").length;
-const nodeTitleOf = (id) => (content.nodes.find((n) => n.id === id) || {}).title || id;
+
+function beatOf(key) {
+  const i = LESSON_BEATS.findIndex((b) => b.key === key);
+  return i < 0 ? null : { ...LESSON_BEATS[i], index: i + 1, total: LESSON_BEATS.length };
+}
+function beatLine(beat) {
+  if (!beat) return "";
+  return `第 ${beat.index} / ${beat.total} 步 · ${beat.label} · 约 ${beat.minutes} 分钟`;
+}
+function missingNow(l) {
+  const variants = content.items.filter((i) => i.nodeId === l.nodeId && i.kind === "variant");
+  const variantOk = variants.filter((v) => l.correct[v.id] === true).length;
+  const transferOk = variants.some((v) => v.transfer && l.correct[v.id] === true);
+  const missing = [];
+  if (variantOk < 2) missing.push(`变式还差 ${2 - variantOk} 道（需要 2 道）`);
+  if (!transferOk) missing.push("换情境的变式还没过");
+  if (!l.explainCorrect) missing.push("还没讲清关键做法");
+  return missing;
+}
 
 // ---------- 画面 ----------
 function render() {
@@ -112,20 +140,27 @@ function render() {
     else if (state.phase !== "idle") { state = createInitialState(); persist(); }
   }
   if (!screen) return renderWelcome();
-  if (screen.kind === "check_question") return renderCheckQuestion();
-  if (screen.kind === "check_passed") return renderCheckPassed();
-  if (screen.kind === "lesson_ready") return renderLessonReady();
-  if (screen.kind === "question") return renderQuestion();
-  if (screen.kind === "feedback") return renderFeedback();
-  if (screen.kind === "done") return renderDone();
-  renderWelcome();
+  switch (screen.kind) {
+    case "check_question": return renderCheckQuestion();
+    case "check_passed": return renderCheckPassed();
+    case "lesson_warmup": return renderLessonWarmup();
+    case "lesson_teach": return renderLessonTeach();
+    case "lesson_practice": return renderLessonPractice();
+    case "lesson_hint": return renderLessonHint();
+    case "lesson_explain": return renderLessonExplain();
+    case "gate_failed": return renderGateFailed();
+    case "question": return renderQuestion();
+    case "feedback": return renderFeedback();
+    case "done": return renderDone();
+    default: return renderWelcome();
+  }
 }
 
 // 刷新后没有屏幕描述时，从状态还原一个能接着演的屏。
 function rebuildScreen() {
   if (state.phase === "check" && state.current) {
     if (state.current.kind === "check") {
-      const it = content.items.find((i) => i.id === state.current.itemId);
+      const it = itemById(state.current.itemId);
       if (!it) return null;
       return {
         kind: "check_question", itemId: it.id, nodeId: it.nodeId, nodeTitle: nodeTitleOf(it.nodeId),
@@ -144,17 +179,72 @@ function rebuildScreen() {
       };
     }
   }
-  if (state.phase === "lesson" && state.session) {
-    return {
-      kind: "lesson_ready", nodeId: state.session.targetNodeId, nodeTitle: nodeTitleOf(state.session.targetNodeId),
-      title: "这块先一起学", detail: "试金石没过不要紧，这里正是要学的地方。",
-      action: { type: "end", label: "今天就到这" },
-    };
+  if (state.phase === "lesson" && state.lesson) {
+    const l = state.lesson;
+    const node = nodeById(l.nodeId);
+    if (l.step === "teach") {
+      const mode = l.teachMode || "first";
+      return {
+        kind: "lesson_teach", nodeId: l.nodeId, nodeTitle: node.title, beat: beatOf("teach"), mode,
+        title: mode === "reteach" ? "换个说法再看一遍" : "先看一个例子",
+        card: {
+          definition: node.card?.definition || "", skill: node.card?.skill || "",
+          example: node.card?.example || "", boundaryCase: node.card?.boundaryCase || "",
+        },
+        action: { type: "teach_done", label: mode === "reteach" ? "看懂了，再练一次" : "看懂了，开始练" },
+      };
+    }
+    if (l.step === "warmup" || l.step === "hint" || l.step === "practice") {
+      const id = l.currentItemId || (l.step === "warmup" ? l.warmupItems[l.warmupPos] : l.practiceQueue[l.practicePos]);
+      const it = itemById(id);
+      if (!it) return null;
+      if (l.step === "warmup") {
+        return {
+          kind: "lesson_warmup", nodeId: it.nodeId, nodeTitle: nodeTitleOf(it.nodeId), itemId: it.id,
+          prompt: it.prompt, input: "numeric",
+          progress: { index: l.warmupPos + 1, total: l.warmupItems.length }, beat: beatOf("warmup"),
+        };
+      }
+      if (l.step === "hint") {
+        return {
+          kind: "lesson_hint", nodeId: l.nodeId, nodeTitle: node.title, itemId: it.id, prompt: it.prompt,
+          hint: `再读一遍题，想想「${node.card?.skill || "关键做法"}」，这一步别急。`, beat: beatOf("practice"),
+          action: { type: "retry", label: "再试一次" },
+        };
+      }
+      const kindLabel = it.kind === "variant" ? (it.transfer ? "换情境变式" : "变式") : "练习";
+      return {
+        kind: "lesson_practice", nodeId: l.nodeId, nodeTitle: node.title, itemId: it.id, prompt: it.prompt,
+        input: "numeric", kindLabel,
+        progress: { index: l.practicePos + 1, total: l.practiceQueue.length }, beat: beatOf("practice"),
+      };
+    }
+    if (l.step === "explain") {
+      return {
+        kind: "lesson_explain", nodeId: l.nodeId, nodeTitle: node.title,
+        prompt: node.explain?.prompt || "", options: [...(node.explain?.options || [])], wrong: false, detail: "",
+        beat: beatOf("explain"), action: { type: "choose", label: "就选这个" },
+      };
+    }
+    if (l.step === "gate_failed") {
+      const missing = missingNow(l);
+      return {
+        kind: "gate_failed", nodeId: l.nodeId, nodeTitle: node.title, beat: beatOf("practice"), missing,
+        detail: "别急，换条路再来一次：再看一遍教具，或者把没过的变式再练一次。",
+        actions: [
+          { type: "retry_practice", label: "再练一次" },
+          { type: "reteach", label: "再看一遍教具" },
+          { type: "end", label: "今天就到这" },
+        ],
+      };
+    }
+    return null;
   }
   if (state.phase === "done") {
     return {
       kind: "done", title: "今天到这儿",
       summary: { answered: state.totals?.answered || 0, correct: state.totals?.correct || 0, lit: litCount() },
+      action: { type: "resume", label: "接着来" },
     };
   }
   return null;
@@ -204,13 +294,91 @@ function renderCheckPassed() {
   );
 }
 
-function renderLessonReady() {
-  setBubble(BUBBLE.lesson);
+function renderLessonWarmup() {
+  setBubble(BUBBLE.warmup);
+  const display = input === "" ? "?" : input;
+  const p = screen.progress || { index: 1, total: 1 };
   app.append(
-    h("h1", { class: "title" }, `这块先一起学：${screen.nodeTitle}`),
-    h("p", { class: "sub" }, screen.detail || "试金石没过不要紧，这里正是要学的地方。"),
-    h("p", { class: "sub" }, "这一块的教学马上接上。先点「今天就到这」，下次接着学。"),
-    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("div", { class: "sub" }, `旧题热身 · 第 ${p.index} / ${p.total} 道`),
+    h("div", { class: "prompt" }, screen.prompt),
+    h("div", { class: "display" }, display),
+    numberPad(),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => submit() }, "就这个")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderLessonTeach() {
+  setBubble(BUBBLE.teach);
+  const c = screen.card || {};
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("h1", { class: "title" }, `${screen.title || "先看一个例子"}：${screen.nodeTitle}`),
+    h("div", { class: "teach-box" },
+      h("div", { class: "teach-row" }, h("b", {}, "是什么"), h("span", {}, c.definition || "")),
+      h("div", { class: "teach-row" }, h("b", {}, "怎么做"), h("span", {}, c.skill || "")),
+      h("div", { class: "teach-row example" }, h("b", {}, "例子"), h("span", {}, c.example || "")),
+      h("div", { class: "teach-row" }, h("b", {}, "注意"), h("span", {}, c.boundaryCase || "")),
+    ),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "teach_done" }) }, screen.action.label)),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderLessonPractice() {
+  setBubble(BUBBLE.practice);
+  const display = input === "" ? "?" : input;
+  const p = screen.progress || { index: 1, total: 4 };
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("div", { class: "sub" }, `${screen.nodeTitle} · ${screen.kindLabel || "练习"} · 第 ${p.index} / ${p.total} 道`),
+    h("div", { class: "prompt" }, screen.prompt),
+    h("div", { class: "display" }, display),
+    numberPad(),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => submit() }, "就这个")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderLessonHint() {
+  setBubble(BUBBLE.hint);
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("h1", { class: "title" }, "小提示"),
+    h("div", { class: "prompt small" }, screen.prompt),
+    h("p", { class: "bubble" }, screen.hint || ""),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "retry" }) }, screen.action?.label || "再试一次")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderLessonExplain() {
+  setBubble(BUBBLE.explain);
+  const opts = screen.options || [];
+  app.append(
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("div", { class: "sub" }, screen.nodeTitle || ""),
+    h("h1", { class: "title", style: "font-size:20px" }, screen.prompt),
+    screen.wrong ? h("p", { class: "sub" }, screen.detail || "再想一想") : null,
+    h("div", { class: "choices" }, ...opts.map((text, i) =>
+      h("button", { class: "choice", onclick: () => dispatch({ type: "choose", value: i }) }, text),
+    )),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
+  );
+}
+
+function renderGateFailed() {
+  setBubble(BUBBLE.gateFail);
+  app.append(
+    h("h1", { class: "title" }, "再过一次闸"),
+    h("p", { class: "sub" }, `「${screen.nodeTitle}」还差一点，换条路再来：`),
+    h("ul", { class: "miss" }, ...(screen.missing || []).map((m) => h("li", {}, m))),
+    h("p", { class: "sub" }, screen.detail || ""),
+    h("div", { class: "actions" }, ...(screen.actions || []).map((a) => {
+      const first = a.type === "retry_practice";
+      return h("button", { class: "btn" + (first ? "" : " plain"), onclick: () => dispatch({ type: a.type }) }, a.label);
+    })),
   );
 }
 
@@ -249,13 +417,14 @@ function renderDone() {
     h("h1", { class: "title" }, screen.title),
     h("p", { class: "sub" }, `答了 ${s.answered} 题 · 对了 ${s.correct} 题${litPart}`),
     h("div", { class: "actions" },
-      h("button", { class: "btn", onclick: () => { state = createInitialState(); screen = null; persist(); dispatch({ type: "start" }); } }, "再来一节"),
+      h("button", { class: "btn", onclick: () => dispatch({ type: "resume" }) }, screen.action?.label || "接着来"),
     ),
   );
 }
 
 window.addEventListener("keydown", (e) => {
-  if (!screen || (screen.kind !== "question" && screen.kind !== "check_question")) return;
+  const numeric = screen && (screen.kind === "question" || screen.kind === "check_question" || screen.kind === "lesson_practice" || screen.kind === "lesson_warmup");
+  if (!numeric) return;
   if (/^[0-9]$/.test(e.key)) press(e.key);
   else if (e.key === "Backspace") { input = input.slice(0, -1); render(); }
   else if (e.key === "Enter") submit();
@@ -276,7 +445,6 @@ async function boot() {
     state = remote || createInitialState();
     screen = null;
   }
-  // 旧档（含老的摸底关状态）不兼容新起步：重新开始
   const KNOWN = ["idle", "check", "lesson", "done"];
   if (!KNOWN.includes(state.phase)) { state = createInitialState(); screen = null; }
   setInterval(() => { outbox.flush().catch(() => {}); }, 15000);

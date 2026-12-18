@@ -72,10 +72,23 @@ const ITEMS = {
   "g4.stat": [["p", "条形统计图中，直条越长表示数量越（ ）：1 多 2 少。填数字", "1"], ["p", "统计图里一格表示 2 本书，3 格表示（ ）本。", "2*3"], ["v", "一格表示 5 人，4 格表示（ ）人。", "5*4"], ["v", "条形统计图里，跳绳 12 人、踢毽 8 人，跳绳比踢毽多（ ）人。", "12-8", { transfer: true, applied: true }]],
 };
 
-const nodes = N.map(([id, title, band, domain, prereqs, definition, skill, example, mis, vt, boundaryCase]) => ({
-  id, title, band, domain,
-  card: { definition, skill, example, misconceptions: mis.split("|"), variationTypes: vt.split("|"), boundaryCase },
-}));
+const EXPLAIN_WRONG_FALLBACK = "算完不用检查，直接交卷";
+const nodes = N.map(([id, title, band, domain, prereqs, definition, skill, example, mis, vt, boundaryCase], idx) => {
+  const misconceptions = mis.split("|");
+  const wrong = [misconceptions[0] || "先算哪一步都一样", EXPLAIN_WRONG_FALLBACK];
+  const raw = [skill, ...wrong.slice(0, 2)];
+  const shift = idx % 3;
+  const options = [...raw.slice(shift), ...raw.slice(0, shift)];
+  return {
+    id, title, band, domain,
+    card: { definition, skill, example, misconceptions, variationTypes: vt.split("|"), boundaryCase },
+    explain: {
+      prompt: `讲清「${title}」：做这类题，关键是什么？`,
+      options,
+      correctIndex: options.indexOf(skill),
+    },
+  };
+});
 const prereqMap = new Map(N.map(([id, , , , prereqs]) => [id, prereqs]));
 const edges = [];
 for (const [id, , , , prereqs] of N) for (const p of prereqs) edges.push({ from: p, to: id, why: `不会「${N.find((x) => x[0] === p)[1]}」就做不对「${N.find((x) => x[0] === id)[1]}」` });

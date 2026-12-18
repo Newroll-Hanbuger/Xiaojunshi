@@ -104,10 +104,11 @@ test("第一道试金石没过：不点亮、转教学，不出现测试/错题/
   const ids = newIds();
   let r = step({ content: map, state: createInitialState(), action: { type: "start" }, now: 1000, newId: ids });
   r = step({ content: map, state: r.state, action: { type: "answer", value: "27" }, now: 4000, newId: ids });
-  assert.equal(r.screen.kind, "lesson_ready");
+  assert.equal(r.screen.kind, "lesson_teach");
   assert.equal(r.screen.nodeId, "g3.mul.2x1");
-  assert.equal(r.screen.title, "这块先一起学");
+  assert.equal(r.screen.card.example, "24×3=72");
   assert.equal(r.state.phase, "lesson");
+  assert.equal(r.state.lesson.step, "teach");
   assert.equal(r.state.session.targetNodeId, "g3.mul.2x1");
   assert.notEqual(r.state.nodes["g3.mul.2x1"].status, "已会");
   assert.deepEqual(r.events.map((e) => e.type), ["answer", "check_failed", "lesson_open"]);
@@ -121,8 +122,9 @@ test("试金石第二道没过：第一道对也不点亮，同样转教学", ()
   let r = step({ content: map, state: createInitialState(), action: { type: "start" }, now: 1000, newId: ids });
   r = step({ content: map, state: r.state, action: { type: "answer", value: "72" }, now: 4000, newId: ids });
   const out = step({ content: map, state: r.state, action: { type: "answer", value: "70" }, now: 7000, newId: ids });
-  assert.equal(out.screen.kind, "lesson_ready");
+  assert.equal(out.screen.kind, "lesson_teach");
   assert.equal(out.state.phase, "lesson");
+  assert.equal(out.state.lesson.step, "teach");
   assert.deepEqual(out.events.map((e) => e.type), ["answer", "check_failed", "lesson_open"]);
   assert.equal(out.events[0].correct, false);
   assert.ok(!out.events.some((e) => e.type === "node_lit"));
