@@ -72,3 +72,13 @@ test("讲清题红队：缺 explain、选项重复、correctIndex 越界都被�
   c = structuredClone(map); c.nodes[0].explain.correctIndex = 9;
   assert.ok(codes(c).includes("explain_missing"));
 });
+
+test("熟练线内容红队：缺 fluency、冲刺题答案非数字、数感题缺解释都被拒", () => {
+  const codes = (c) => lintContent(c).errors.map((e) => e.code);
+  let c = structuredClone(map); delete c.fluency;
+  assert.ok(codes(c).includes("fluency_missing"));
+  c = structuredClone(map); c.fluency.sprint.items[0].answer = "56";
+  assert.ok(codes(c).includes("fluency_item_bad"));
+  c = structuredClone(map); delete c.fluency.sense.puzzles[0].explain;
+  assert.ok(codes(c).includes("fluency_puzzle_bad"));
+});

@@ -15,7 +15,7 @@ export function createInitialState() {
     nodes: {},
     errors: [],
     streak: {},
-    today: { day: null, reviewMs: 0, sprintMs: 0, authoringCount: 0 },
+    today: { day: null, reviewMs: 0, sprintMs: 0, authoringCount: 0, fitnessMs: 0, multiplier: 1, senseIndex: 0 },
     book: [],
     cat: { taught: {} },
     session: null,
@@ -24,6 +24,9 @@ export function createInitialState() {
     paused: null,
     rtBaseline: { samples: [], medianMs: null },
     triageLog: [],
+    fluency: null,
+    fluencyReturn: null,
+    fluencyLog: [],
     sessionId: null,
     sessionStartedAt: null,
     status: "idle", // idle | presenting | feedback | done

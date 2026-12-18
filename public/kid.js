@@ -1,6 +1,7 @@
 // 孩子端：只负责把屏幕描述画出来 + 把动作交给引擎 + 把事件交出去。
 import { createInitialState, step } from "/src/engine.mjs";
 import { LESSON_BEATS } from "/src/flow.mjs";
+import { remainingFitnessMs, SENSE_ITEM_MS } from "/src/fluency.mjs";
 import { createHttpStore } from "/src/store/http.mjs";
 import { createLocalStore } from "/src/store/local.mjs";
 import { createOutboxStore } from "/src/store/outbox.mjs";
@@ -27,6 +28,8 @@ const BUBBLE = {
   correct: "漂亮！这一步稳了。",
   wrong: "没事，回到题上再看一眼。",
   done: "今天到这儿，辛苦了。",
+  sprint: "90 秒冲刺！连对越多，倍率越高。",
+  sense: "数感小玩法：不用死算，先找感觉。",
 };
 
 let content = null;
@@ -36,6 +39,26 @@ let outbox = null;
 let input = "";
 let authMode = "l1";
 let authForm = { situationId: null, qty: [], questionId: null, values: {} };
+let sprintDeadline = null;
+let sprintTimerId = null;
+
+function stopSprintTimer() {
+  if (sprintTimerId) clearInterval(sprintTimerId);
+  sprintTimerId = null;
+  sprintDeadline = null;
+}
+function syncSprintTimer() {
+  if (!screen || screen.kind !== "sprint_question") { stopSprintTimer(); return; }
+  if (sprintDeadline === null) sprintDeadline = Date.now() + (screen.timeLeftMs || 0);
+  if (!sprintTimerId) {
+    sprintTimerId = setInterval(() => {
+      const left = sprintDeadline - Date.now();
+      const el = document.getElementById("sprint-left");
+      if (el) el.textContent = `${Math.max(0, Math.ceil(left / 1000))} 秒`;
+      if (left <= 0) { stopSprintTimer(); dispatch({ type: "fluency_timeout" }); }
+    }, 250);
+  }
+}
 
 function resetAuthoringForm() {
   authMode = "l1";
@@ -93,11 +116,15 @@ function dispatch(action) {
   try {
     out = step({ content, state, action, now, newId: () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) });
   } catch (e) { console.error("step failed", e); return; }
+  const prevScreen = screen;
   const wasAuth = screen && screen.kind === "lesson_authoring";
   state = out.state;
   screen = out.screen;
   input = "";
   if (wasAuth && out.screen.kind !== "lesson_authoring") resetAuthoringForm();
+  if (out.screen.kind !== "sprint_question" || !prevScreen || prevScreen.kind !== "sprint_question" || prevScreen.itemId !== out.screen.itemId) {
+    stopSprintTimer();
+  }
   persist();
   render();
   saveRemoteState();
@@ -151,8 +178,10 @@ function render() {
     if (rebuilt) { screen = rebuilt; persist(); }
     else if (state.phase !== "idle") { state = createInitialState(); persist(); }
   }
+  syncSprintTimer();
   if (!screen) return renderWelcome();
   switch (screen.kind) {
+    case "welcome": return renderWelcome();
     case "check_question": return renderCheckQuestion();
     case "check_passed": return renderCheckPassed();
     case "lesson_warmup": return renderLessonWarmup();
@@ -168,6 +197,10 @@ function render() {
     case "question": return renderQuestion();
     case "feedback": return renderFeedback();
     case "done": return renderDone();
+    case "sprint_question": return renderSprintQuestion();
+    case "sense_question": return renderSenseQuestion();
+    case "fluency_result": return renderFluencyResult();
+    case "fluency_closed": return renderFluencyClosed();
     default: return renderWelcome();
   }
 }
@@ -301,6 +334,28 @@ function rebuildScreen() {
     }
     return null;
   }
+  if (state.phase === "fluency" && state.fluency) {
+    const f = state.fluency;
+    const remaining = remainingFitnessMs(state.today);
+    if (f.mode === "sprint") {
+      const items = content.fluency?.sprint?.items || [];
+      const it = items.length ? items[f.index % items.length] : null;
+      if (!it) return null;
+      const elapsed = Date.now() - f.startedAt;
+      return {
+        kind: "sprint_question", itemId: it.id, prompt: it.prompt, input: "numeric",
+        streak: f.streak, streakMax: f.streakMax, answered: f.answered, correct: f.correct,
+        timeLeftMs: Math.max(0, f.roundMs - elapsed), roundMs: f.roundMs, remainingMs: remaining,
+      };
+    }
+    const puzzles = content.fluency?.sense?.puzzles || [];
+    const p = puzzles.find((x) => x.id === f.puzzleId) || puzzles[0];
+    if (!p) return null;
+    return {
+      kind: "sense_question", puzzleId: p.id, puzzleKind: p.kind, kindLabel: p.kindLabel,
+      prompt: p.prompt, input: "numeric", remainingMs: remaining, slotMs: SENSE_ITEM_MS,
+    };
+  }
   if (state.phase === "done") {
     return {
       kind: "done", title: "今天到这儿",
@@ -313,12 +368,33 @@ function rebuildScreen() {
 
 function setBubble(text) { bubble.textContent = text; }
 
+function remainText(ms) {
+  const sec = Math.max(0, Math.round(ms / 1000));
+  const m = Math.floor(sec / 60), r = sec % 60;
+  return m ? `${m} 分 ${r} 秒` : `${r} 秒`;
+}
+
+function renderFluencyEntry() {
+  const rem = remainingFitnessMs(state.today);
+  const closed = rem < SENSE_ITEM_MS;
+  return h("div", { class: "fluency-entry" },
+    h("div", { class: "fluency-head" }, `熟练线（计算自动化）· 今天还剩 ${remainText(rem)}`),
+    closed
+      ? h("div", { class: "fluency-note" }, "今天的 3 分钟练完了，明天再来！")
+      : h("div", { class: "fluency-btns" },
+          h("button", { class: "btn small plain", onclick: () => dispatch({ type: "start_sprint" }) }, "90 秒冲刺"),
+          h("button", { class: "btn small plain", onclick: () => dispatch({ type: "start_sense" }) }, "数感小玩法"),
+        ),
+  );
+}
+
 function renderWelcome() {
   setBubble(BUBBLE.idle);
   app.append(
     h("h1", { class: "title" }, "小军师"),
     h("p", { class: "sub" }, "从三年级上册开始。会的就快速点亮，不会的就在这儿学。点数字键作答，不用打字。"),
     h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "start" }) }, "开始第一关")),
+    renderFluencyEntry(),
   );
 }
 
@@ -601,6 +677,83 @@ function renderGateFailed() {
   );
 }
 
+function renderSprintQuestion() {
+  setBubble(BUBBLE.sprint);
+  const display = input === "" ? "?" : input;
+  app.append(
+    h("div", { class: "sprint-top" },
+      h("span", { class: "badge" }, `剩余 `), h("b", { id: "sprint-left" }, `${Math.ceil((screen.timeLeftMs || 0) / 1000)} 秒`),
+      h("span", { class: "badge" }, `连击 ${screen.streak ?? 0}`),
+      h("span", { class: "badge" }, `答 ${screen.answered ?? 0} · 对 ${screen.correct ?? 0}`),
+    ),
+    h("div", { class: "prompt" }, screen.prompt),
+    h("div", { class: "display" }, display),
+    numberPad(),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => submit() }, "就这个")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "fluency_end" }) }, "先结束这轮")),
+  );
+}
+
+function renderSenseQuestion() {
+  setBubble(BUBBLE.sense);
+  const display = input === "" ? "?" : input;
+  app.append(
+    h("div", { class: "sprint-top" },
+      h("span", { class: "badge" }, screen.kindLabel || "数感"),
+      h("span", { class: "badge" }, `今天还剩 ${remainText(screen.remainingMs ?? remainingFitnessMs(state.today))}`),
+    ),
+    h("p", { class: "sub" }, "一题占 30 秒额度；可以用草稿纸，也可以心算。"),
+    h("div", { class: "prompt" }, screen.prompt),
+    h("div", { class: "display" }, display),
+    numberPad(),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => submit() }, "就这个")),
+    h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "fluency_end" }) }, "先不玩了")),
+  );
+}
+
+function renderFluencyResult() {
+  setBubble(screen.praise || "");
+  const rem = typeof screen.remainingMs === "number" ? screen.remainingMs : remainingFitnessMs(state.today);
+  const closed = !!screen.closed;
+  const kids = [];
+  if (screen.mode === "sprint") {
+    kids.push(
+      h("h1", { class: "title" }, "90 秒冲刺结束！"),
+      h("p", { class: "sub" }, `答了 ${screen.answered} 题 · 对了 ${screen.correct} 题 · 最高连击 ${screen.streakMax}`),
+      h("p", { class: "sub" }, `熟练倍率 ×${screen.multiplier}（只影响称号与倍率，不影响关卡进度）`),
+      h("p", { class: "sub" }, `这轮记了 ${Math.round((screen.chargedMs || 0) / 1000)} 秒额度 · 今天还剩 ${remainText(rem)}`),
+    );
+  } else {
+    kids.push(
+      h("h1", { class: "title" }, screen.correct ? "答对啦！" : "差一点！"),
+      h("div", { class: "prompt small" }, screen.prompt || ""),
+      screen.correct ? null : h("p", { class: "sub" }, `正确答案：${screen.answer}`),
+      h("div", { class: "teach-box" }, h("div", { class: "teach-row" }, h("b", {}, "小套路"), h("span", {}, screen.explain || ""))),
+      h("p", { class: "sub" }, `这题记了 ${Math.round((screen.chargedMs || 0) / 1000)} 秒额度 · 今天还剩 ${remainText(rem)}`),
+    );
+  }
+  kids.push(h("div", { class: "bubble" }, screen.praise || ""));
+  if (closed) {
+    kids.push(h("p", { class: "sub" }, "今天的 3 分钟练完了，明天再来！"));
+    kids.push(h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "fluency_exit" }) }, "回到刚才")));
+  } else {
+    kids.push(h("div", { class: "actions" },
+      h("button", { class: "btn", onclick: () => dispatch({ type: screen.mode === "sprint" ? "start_sprint" : "start_sense" }) }, screen.mode === "sprint" ? "再来一轮" : "再来一题"),
+      h("button", { class: "btn plain", onclick: () => dispatch({ type: "fluency_exit" }) }, "回到刚才"),
+    ));
+  }
+  app.append(...kids);
+}
+
+function renderFluencyClosed() {
+  setBubble("金满仓：今天的额度用完了，明天再来！");
+  app.append(
+    h("h1", { class: "title" }, screen.title || "今天练完了"),
+    h("p", { class: "sub" }, screen.message || "今天的 3 分钟练完了，明天再来！"),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "fluency_exit" }) }, screen.action?.label || "回到刚才")),
+  );
+}
+
 function renderQuestion() {
   setBubble(BUBBLE.question);
   const display = input === "" ? "?" : input;
@@ -639,11 +792,12 @@ function renderDone() {
     h("div", { class: "actions" },
       h("button", { class: "btn", onclick: () => dispatch({ type: "resume" }) }, screen.action?.label || "接着来"),
     ),
+    renderFluencyEntry(),
   );
 }
 
 window.addEventListener("keydown", (e) => {
-  const numeric = screen && (screen.kind === "question" || screen.kind === "check_question" || screen.kind === "lesson_practice" || screen.kind === "lesson_warmup" || screen.kind === "remedy_question");
+  const numeric = screen && (screen.kind === "question" || screen.kind === "check_question" || screen.kind === "lesson_practice" || screen.kind === "lesson_warmup" || screen.kind === "remedy_question" || screen.kind === "sprint_question" || screen.kind === "sense_question");
   if (!numeric) return;
   if (/^[0-9]$/.test(e.key)) press(e.key);
   else if (e.key === "Backspace") { input = input.slice(0, -1); render(); }

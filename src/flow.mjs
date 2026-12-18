@@ -5,6 +5,10 @@ import {
   classifyAnswer, updateRtBaseline, planBacktrack, cardMessage, triageEvidence,
   DEFAULT_BASELINE_MS, REMEDY_LIMIT_MS, BACKTRACK_MAX_DEPTH,
 } from "./diagnosis.mjs";
+import {
+  DAILY_FITNESS_LIMIT_MS, SPRINT_MS, SENSE_ITEM_MS, MIN_FITNESS_SLOT_MS,
+  dayKey, remainingFitnessMs, sprintMultiplier, praiseFor,
+} from "./fluency.mjs";
 
 export const LESSON_BEATS = [
   { key: "warmup", label: "旧题热身", minutes: 3 },
@@ -390,6 +394,126 @@ function remedyResultScreen(s, content) {
   };
 }
 
+function ensureToday(s, now) {
+  const key = dayKey(now);
+  if (!s.today || s.today.day !== key) {
+    const keepAuthoring = s.today && s.today.authoringCount ? 0 : 0;
+    s.today = { day: key, reviewMs: 0, sprintMs: 0, authoringCount: keepAuthoring, fitnessMs: 0, multiplier: 1, senseIndex: 0 };
+  }
+  if (typeof s.today.fitnessMs !== "number") s.today.fitnessMs = 0;
+  if (typeof s.today.multiplier !== "number") s.today.multiplier = 1;
+  if (typeof s.today.senseIndex !== "number") s.today.senseIndex = 0;
+  return s.today;
+}
+
+function doneScreenFromState(s) {
+  return {
+    kind: "done", title: "今天到这儿", beat: beatOf("settle"),
+    summary: { answered: s.totals?.answered || 0, correct: s.totals?.correct || 0, lit: countLit(s.nodes) },
+    book: structuredClone(s.book || []),
+    action: { type: "resume", label: "接着来" },
+  };
+}
+
+function fluencyClosedScreen(remainingMs) {
+  return {
+    kind: "fluency_closed", title: "今天练完了", remainingMs,
+    message: "今天的 3 分钟熟练线练完了，明天再来！",
+    action: { type: "fluency_exit", label: "回到刚才" },
+  };
+}
+
+function restoreFluencyReturn(s) {
+  const ret = s.fluencyReturn || { phase: "idle", current: null, paused: null };
+  s.phase = ret.phase;
+  s.current = ret.current ? structuredClone(ret.current) : null;
+  s.paused = ret.paused ? structuredClone(ret.paused) : null;
+  s.fluency = null;
+  s.fluencyReturn = null;
+}
+
+function currentSprintItem(content, f) {
+  const items = content.fluency?.sprint?.items || [];
+  return items.length ? items[f.index % items.length] : null;
+}
+
+function sprintQuestionScreen(content, f, timeLeftMs, remainingMs) {
+  const item = currentSprintItem(content, f);
+  return {
+    kind: "sprint_question", itemId: item.id, prompt: item.prompt, input: "numeric",
+    streak: f.streak, streakMax: f.streakMax, answered: f.answered, correct: f.correct,
+    timeLeftMs: Math.max(0, timeLeftMs), roundMs: f.roundMs, remainingMs,
+  };
+}
+
+function finishSprint(s, content, now, ev, newId, reason) {
+  const f = s.fluency;
+  const elapsed = Math.max(0, now - f.startedAt);
+  const charged = reason === "time_up" ? f.roundMs : Math.min(f.roundMs, elapsed);
+  s.today.fitnessMs = (s.today.fitnessMs || 0) + charged;
+  const multiplier = sprintMultiplier(f.streakMax);
+  s.today.multiplier = Math.max(Number(s.today.multiplier) || 1, multiplier);
+  const remainingMs = remainingFitnessMs(s.today);
+  const rec = {
+    mode: "sprint", at: now, sessionId: f.sessionId, answered: f.answered, correct: f.correct,
+    streakMax: f.streakMax, chargedMs: charged, multiplier, reason,
+  };
+  if (!s.fluencyLog) s.fluencyLog = [];
+  s.fluencyLog.push(rec);
+  if (s.fluencyLog.length > 30) s.fluencyLog.shift();
+  ev.push(newEvent(newId, "fluency_round", now, {
+    sessionId: f.sessionId, mode: "sprint", answered: f.answered, correct: f.correct,
+    streakMax: f.streakMax, chargedMs: charged, multiplier, reason, remainingMs,
+  }));
+  ev.push(newEvent(newId, "session_end", now, {
+    sessionId: f.sessionId, reason,
+    totals: { answered: f.answered, correct: f.correct },
+  }));
+  restoreFluencyReturn(s);
+  return {
+    kind: "fluency_result", mode: "sprint", reason,
+    answered: f.answered, correct: f.correct, streakMax: f.streakMax,
+    chargedMs: charged, remainingMs, multiplier, closed: remainingMs < MIN_FITNESS_SLOT_MS,
+    praise: praiseFor("sprint", { streakMax: f.streakMax }),
+    action: { type: "fluency_exit", label: "回到刚才" },
+  };
+}
+
+function startFluency(s, content, mode, now, ev, newId) {
+  if (s.phase !== "idle" && s.phase !== "done") throw new Error("invalid_action");
+  const remaining = remainingFitnessMs(s.today);
+  if (remaining < MIN_FITNESS_SLOT_MS) return fluencyClosedScreen(remaining);
+  const ret = { phase: s.phase, current: s.current ? structuredClone(s.current) : null, paused: s.paused ? structuredClone(s.paused) : null };
+  const sid = newId();
+  if (mode === "sprint") {
+    const items = content.fluency?.sprint?.items || [];
+    if (!items.length) throw new Error("no_sprint_items");
+    const roundMs = Math.min(SPRINT_MS, remaining);
+    s.phase = "fluency";
+    s.fluencyReturn = ret;
+    s.fluency = { mode: "sprint", sessionId: sid, startedAt: now, presentedAt: now, roundMs, index: 0, streak: 0, streakMax: 0, answered: 0, correct: 0 };
+    s.current = { kind: "sprint_question", itemId: items[0].id };
+    ev.push(newEvent(newId, "session_start", now, { sessionId: sid, kind: "sprint" }));
+    ev.push(newEvent(newId, "item_present", now, { sessionId: sid, itemId: items[0].id, mode: "sprint" }));
+    return sprintQuestionScreen(content, s.fluency, roundMs, remaining);
+  }
+  // sense：一题一题来，每题占 30 秒额度
+  const puzzles = content.fluency?.sense?.puzzles || [];
+  if (!puzzles.length) throw new Error("no_sense_puzzles");
+  const idx = (s.today.senseIndex || 0) % puzzles.length;
+  const puzzle = puzzles[idx];
+  s.phase = "fluency";
+  s.fluencyReturn = ret;
+  s.fluency = { mode: "sense", sessionId: sid, startedAt: now, puzzleId: puzzle.id, remainingAtStart: remaining };
+  s.current = { kind: "sense_question", puzzleId: puzzle.id };
+  ev.push(newEvent(newId, "session_start", now, { sessionId: sid, kind: "sense" }));
+  ev.push(newEvent(newId, "item_present", now, { sessionId: sid, itemId: puzzle.id, mode: "sense" }));
+  return {
+    kind: "sense_question", puzzleId: puzzle.id, puzzleKind: puzzle.kind, kindLabel: puzzle.kindLabel,
+    prompt: puzzle.prompt, input: "numeric", remainingMs: remaining, slotMs: SENSE_ITEM_MS,
+  };
+}
+
 function endLessonSession(s, content, now, ev, newId, reason, title) {
   ev.push(newEvent(newId, "session_end", now, {
     sessionId: s.session.id, reason, totals: { answered: s.totals.answered, correct: s.totals.correct },
@@ -483,6 +607,7 @@ export function stepFull({ content, state, action, now, newId }) {
   const s = structuredClone(state);
   const ev = [];
   const push = (type, payload) => ev.push(newEvent(newId, type, now, payload));
+  ensureToday(s, now);
 
   // 硬上限（15–18 分钟内的 16 分钟）：到点自动收尾，进度留存
   if (s.phase === "lesson" && s.lesson && typeof s.lesson.startedAt === "number"
@@ -531,9 +656,110 @@ export function stepFull({ content, state, action, now, newId }) {
       return { state: s, events: ev, screen: resumePaused(s, content, now, ev, newId) };
     }
 
+    case "start_sprint": {
+      const screen = startFluency(s, content, "sprint", now, ev, newId);
+      return { state: s, events: ev, screen };
+    }
+
+    case "start_sense": {
+      const screen = startFluency(s, content, "sense", now, ev, newId);
+      return { state: s, events: ev, screen };
+    }
+
+    case "fluency_timeout": {
+      if (s.phase !== "fluency" || !s.fluency || s.fluency.mode !== "sprint") throw new Error("invalid_action");
+      return { state: s, events: ev, screen: finishSprint(s, content, now, ev, newId, "time_up") };
+    }
+
+    case "fluency_end": {
+      if (s.phase !== "fluency" || !s.fluency) throw new Error("invalid_action");
+      if (s.fluency.mode === "sprint") {
+        return { state: s, events: ev, screen: finishSprint(s, content, now, ev, newId, "early") };
+      }
+      // 数感没答就退出：不扣额度
+      const f = s.fluency;
+      ev.push(newEvent(newId, "session_end", now, { sessionId: f.sessionId, reason: "early", totals: { answered: 0, correct: 0 } }));
+      restoreFluencyReturn(s);
+      const screen = s.phase === "done" ? doneScreenFromState(s) : { kind: "welcome" };
+      return { state: s, events: ev, screen };
+    }
+
+    case "fluency_exit": {
+      if (s.phase === "fluency") throw new Error("invalid_action");
+      if (s.phase === "done") return { state: s, events: ev, screen: doneScreenFromState(s) };
+      if (s.phase === "idle") return { state: s, events: ev, screen: { kind: "welcome" } };
+      throw new Error("invalid_action");
+    }
+
     case "answer": {
       const cur = s.current;
       if (!cur) throw new Error("invalid_action");
+
+      if (s.phase === "fluency" && cur.kind === "sprint_question") {
+        const f = s.fluency;
+        const elapsed = Math.max(0, now - f.startedAt);
+        if (elapsed >= f.roundMs) return { state: s, events: ev, screen: finishSprint(s, content, now, ev, newId, "time_up") };
+        const item = currentSprintItem(content, f);
+        const value = formatValue(action, item);
+        const correct = judge(item, value);
+        const rtMs = Math.max(0, now - (f.presentedAt || f.startedAt));
+        f.answered += 1;
+        if (correct) { f.correct += 1; f.streak += 1; } else { f.streak = 0; }
+        f.streakMax = Math.max(f.streakMax || 0, f.streak);
+        ev.push(newEvent(newId, "answer", now, {
+          sessionId: f.sessionId, itemId: item.id, nodeId: null, answer: value, correct, rtMs,
+          mode: "sprint", streak: f.streak,
+        }));
+        f.index += 1;
+        f.presentedAt = now;
+        const nextItem = currentSprintItem(content, f);
+        s.current = { kind: "sprint_question", itemId: nextItem.id };
+        ev.push(newEvent(newId, "item_present", now, { sessionId: f.sessionId, itemId: nextItem.id, mode: "sprint" }));
+        return {
+          state: s, events: ev,
+          screen: sprintQuestionScreen(content, f, f.roundMs - elapsed, remainingFitnessMs(s.today)),
+        };
+      }
+
+      if (s.phase === "fluency" && cur.kind === "sense_question") {
+        const f = s.fluency;
+        const puzzles = content.fluency?.sense?.puzzles || [];
+        const puzzle = puzzles.find((p) => p.id === f.puzzleId) || puzzles[0];
+        const value = formatValue(action, { answer: puzzle.answer });
+        const correct = value !== "" && Number.isFinite(Number(value)) && Number(value) === Number(puzzle.answer);
+        const rtMs = Math.max(0, now - f.startedAt);
+        const remainingBefore = remainingFitnessMs(s.today);
+        const charged = Math.min(SENSE_ITEM_MS, remainingBefore);
+        s.today.fitnessMs = (s.today.fitnessMs || 0) + charged;
+        s.today.senseIndex = (s.today.senseIndex || 0) + 1;
+        const remainingAfter = remainingFitnessMs(s.today);
+        ev.push(newEvent(newId, "answer", now, {
+          sessionId: f.sessionId, itemId: puzzle.id, nodeId: null, answer: value, correct, rtMs, mode: "sense",
+        }));
+        ev.push(newEvent(newId, "session_end", now, {
+          sessionId: f.sessionId, reason: "finished", totals: { answered: 1, correct: correct ? 1 : 0 },
+        }));
+        ev.push(newEvent(newId, "fluency_round", now, {
+          sessionId: f.sessionId, mode: "sense", puzzleId: puzzle.id, correct, chargedMs: charged,
+          remainingMs: remainingAfter, multiplier: Number(s.today.multiplier) || 1,
+        }));
+        if (!s.fluencyLog) s.fluencyLog = [];
+        s.fluencyLog.push({
+          mode: "sense", at: now, sessionId: f.sessionId, puzzleId: puzzle.id, correct,
+          chargedMs: charged, remainingMs: remainingAfter,
+        });
+        if (s.fluencyLog.length > 30) s.fluencyLog.shift();
+        restoreFluencyReturn(s);
+        return {
+          state: s, events: ev,
+          screen: {
+            kind: "fluency_result", mode: "sense", correct, answer: puzzle.answer, prompt: puzzle.prompt,
+            explain: puzzle.explain, chargedMs: charged, remainingMs: remainingAfter,
+            closed: remainingAfter < MIN_FITNESS_SLOT_MS, multiplier: Number(s.today.multiplier) || 1,
+            praise: praiseFor("sense", { correct }), action: { type: "fluency_exit", label: "回到刚才" },
+          },
+        };
+      }
       if (cur.kind === "check") {
         const item = itemById(content, cur.itemId);
         const value = formatValue(action, item);

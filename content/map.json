@@ -1,6 +1,6 @@
 {
  "schema": "content/2",
- "version": "0.3.0",
+ "version": "0.4.0",
  "bands": [
   "二下",
   "三上",
@@ -3035,5 +3035,261 @@
   "assumedBands": [
    "二下"
   ]
+ },
+ "fluency": {
+  "sprint": {
+   "items": [
+    {
+     "id": "fl.s.1",
+     "prompt": "7 + 8 = ?",
+     "answer": 15
+    },
+    {
+     "id": "fl.s.2",
+     "prompt": "15 - 9 = ?",
+     "answer": 6
+    },
+    {
+     "id": "fl.s.3",
+     "prompt": "6  ×  7 = ?",
+     "answer": 42
+    },
+    {
+     "id": "fl.s.4",
+     "prompt": "8  ×  4 = ?",
+     "answer": 32
+    },
+    {
+     "id": "fl.s.5",
+     "prompt": "9  ×  6 = ?",
+     "answer": 54
+    },
+    {
+     "id": "fl.s.6",
+     "prompt": "45 + 27 = ?",
+     "answer": 72
+    },
+    {
+     "id": "fl.s.7",
+     "prompt": "63 - 28 = ?",
+     "answer": 35
+    },
+    {
+     "id": "fl.s.8",
+     "prompt": "4  ×  8 = ?",
+     "answer": 32
+    },
+    {
+     "id": "fl.s.9",
+     "prompt": "7  ×  9 = ?",
+     "answer": 63
+    },
+    {
+     "id": "fl.s.10",
+     "prompt": "56  ÷  7 = ?",
+     "answer": 8
+    },
+    {
+     "id": "fl.s.11",
+     "prompt": "36  ÷  6 = ?",
+     "answer": 6
+    },
+    {
+     "id": "fl.s.12",
+     "prompt": "25 + 38 = ?",
+     "answer": 63
+    },
+    {
+     "id": "fl.s.13",
+     "prompt": "52 - 17 = ?",
+     "answer": 35
+    },
+    {
+     "id": "fl.s.14",
+     "prompt": "12  ×  3 = ?",
+     "answer": 36
+    },
+    {
+     "id": "fl.s.15",
+     "prompt": "13  ×  4 = ?",
+     "answer": 52
+    },
+    {
+     "id": "fl.s.16",
+     "prompt": "24  ×  2 = ?",
+     "answer": 48
+    },
+    {
+     "id": "fl.s.17",
+     "prompt": "15  ×  3 = ?",
+     "answer": 45
+    },
+    {
+     "id": "fl.s.18",
+     "prompt": "48  ÷  4 = ?",
+     "answer": 12
+    },
+    {
+     "id": "fl.s.19",
+     "prompt": "72  ÷  8 = ?",
+     "answer": 9
+    },
+    {
+     "id": "fl.s.20",
+     "prompt": "19 + 23 = ?",
+     "answer": 42
+    },
+    {
+     "id": "fl.s.21",
+     "prompt": "81 - 36 = ?",
+     "answer": 45
+    },
+    {
+     "id": "fl.s.22",
+     "prompt": "5  ×  12 = ?",
+     "answer": 60
+    },
+    {
+     "id": "fl.s.23",
+     "prompt": "14  ×  5 = ?",
+     "answer": 70
+    },
+    {
+     "id": "fl.s.24",
+     "prompt": "16  ×  3 = ?",
+     "answer": 48
+    },
+    {
+     "id": "fl.s.25",
+     "prompt": "54  ÷  9 = ?",
+     "answer": 6
+    },
+    {
+     "id": "fl.s.26",
+     "prompt": "32  ×  2 = ?",
+     "answer": 64
+    },
+    {
+     "id": "fl.s.27",
+     "prompt": "100 - 37 = ?",
+     "answer": 63
+    },
+    {
+     "id": "fl.s.28",
+     "prompt": "18 + 46 = ?",
+     "answer": 64
+    },
+    {
+     "id": "fl.s.29",
+     "prompt": "9  ×  9 = ?",
+     "answer": 81
+    },
+    {
+     "id": "fl.s.30",
+     "prompt": "63  ÷  7 = ?",
+     "answer": 9
+    }
+   ]
+  },
+  "sense": {
+   "puzzles": [
+    {
+     "id": "fl.n.1",
+     "kind": "split",
+     "kindLabel": "拆数",
+     "prompt": "36 × 5 = 36 × 10 ÷ 2 = ?",
+     "answer": 180,
+     "explain": "36×10=360，360÷2=180。"
+    },
+    {
+     "id": "fl.n.2",
+     "kind": "split",
+     "kindLabel": "拆数",
+     "prompt": "25 × 16 = 25 × 4 × 4 = ?",
+     "answer": 400,
+     "explain": "25×4=100，100×4=400。"
+    },
+    {
+     "id": "fl.n.3",
+     "kind": "split",
+     "kindLabel": "拆数",
+     "prompt": "98 + 99 = 200 − ?",
+     "answer": 3,
+     "explain": "把 98 看成 100、99 看成 100，多加了 2+1=3。"
+    },
+    {
+     "id": "fl.n.4",
+     "kind": "split",
+     "kindLabel": "拆数",
+     "prompt": "324 = 18 × ?",
+     "answer": 18,
+     "explain": "324 = 18 × 18。看到接近平方的数，可以想想 18×18。"
+    },
+    {
+     "id": "fl.n.5",
+     "kind": "estimate",
+     "kindLabel": "估算",
+     "prompt": "198 × 4 大约是多少？（填整百数）",
+     "answer": 800,
+     "explain": "198 接近 200，200×4=800。"
+    },
+    {
+     "id": "fl.n.6",
+     "kind": "estimate",
+     "kindLabel": "估算",
+     "prompt": "29 × 31 大约是多少？（填整百数）",
+     "answer": 900,
+     "explain": "29≈30，31≈30，30×30=900。"
+    },
+    {
+     "id": "fl.n.7",
+     "kind": "estimate",
+     "kindLabel": "估算",
+     "prompt": "503 + 297 大约是多少？（填整百数）",
+     "answer": 800,
+     "explain": "503≈500，297≈300，约 800。"
+    },
+    {
+     "id": "fl.n.8",
+     "kind": "estimate",
+     "kindLabel": "估算",
+     "prompt": "612 ÷ 6 大约是多少？（填整百数）",
+     "answer": 100,
+     "explain": "612≈600，600÷6=100。"
+    },
+    {
+     "id": "fl.n.9",
+     "kind": "pattern",
+     "kindLabel": "找规律",
+     "prompt": "1, 4, 9, 16, 25, ?",
+     "answer": 36,
+     "explain": "1×1、2×2、3×3、4×4、5×5，下一个是 6×6=36。"
+    },
+    {
+     "id": "fl.n.10",
+     "kind": "pattern",
+     "kindLabel": "找规律",
+     "prompt": "2, 4, 8, 16, ?",
+     "answer": 32,
+     "explain": "每次乘 2，16×2=32。"
+    },
+    {
+     "id": "fl.n.11",
+     "kind": "pattern",
+     "kindLabel": "找规律",
+     "prompt": "1, 3, 6, 10, 15, ?",
+     "answer": 21,
+     "explain": "每次多 1：15+6=21。"
+    },
+    {
+     "id": "fl.n.12",
+     "kind": "pattern",
+     "kindLabel": "找规律",
+     "prompt": "17 × 19 = ?（提示：18 × 18 = 324）",
+     "answer": 323,
+     "explain": "17×19 = 18×18 − 1 = 324 − 1 = 323。"
+    }
+   ]
+  }
  }
 }

@@ -104,6 +104,18 @@ export function lintContent(content) {
     const a = content.authoring;
     if (!a || !Array.isArray(a.l1) || a.l1.length < 1) err("authoring_l1_missing");
     if (!a || !a.l2 || !Array.isArray(a.l2.questionCards) || a.l2.questionCards.length < 1 || !Array.isArray(a.l2.quantityCards)) err("authoring_l2_missing");
+    const f = content.fluency;
+    if (!f || !f.sprint || !Array.isArray(f.sprint.items) || f.sprint.items.length < 10
+        || !f.sense || !Array.isArray(f.sense.puzzles) || f.sense.puzzles.length < 6) {
+      err("fluency_missing");
+    } else {
+      for (const it of f.sprint.items) {
+        if (!it || !it.id || !it.prompt || typeof it.answer !== "number" || !Number.isFinite(it.answer)) err("fluency_item_bad", it && it.id);
+      }
+      for (const p of f.sense.puzzles) {
+        if (!p || !p.id || !p.kindLabel || !p.prompt || typeof p.answer !== "number" || !p.explain) err("fluency_puzzle_bad", p && p.id);
+      }
+    }
   }
 
   return { ok: errors.length === 0, errors };

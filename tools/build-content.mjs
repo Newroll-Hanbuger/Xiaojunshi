@@ -154,12 +154,43 @@ const authoring = {
   },
 };
 
+// 熟练线内容：90 秒冲刺题 + 数感小玩法（拆数 / 估算 / 找规律）
+const SPRINT_EXPRS = [
+  "7 + 8", "15 - 9", "6 * 7", "8 * 4", "9 * 6", "45 + 27", "63 - 28", "4 * 8", "7 * 9", "56 / 7",
+  "36 / 6", "25 + 38", "52 - 17", "12 * 3", "13 * 4", "24 * 2", "15 * 3", "48 / 4", "72 / 8", "19 + 23",
+  "81 - 36", "5 * 12", "14 * 5", "16 * 3", "54 / 9", "32 * 2", "100 - 37", "18 + 46", "9 * 9", "63 / 7",
+];
+const sprintItems = SPRINT_EXPRS.map((expr, i) => {
+  const ans = solveExpr(expr);
+  if (!Number.isFinite(ans)) throw new Error("bad sprint expr " + expr);
+  return {
+    id: `fl.s.${i + 1}`,
+    prompt: `${expr.replace(/\*/g, " × ").replace(/\//g, " ÷ ")} = ?`,
+    answer: ans,
+  };
+});
+const sensePuzzles = [
+  { id: "fl.n.1", kind: "split", kindLabel: "拆数", prompt: "36 × 5 = 36 × 10 ÷ 2 = ?", answer: 180, explain: "36×10=360，360÷2=180。" },
+  { id: "fl.n.2", kind: "split", kindLabel: "拆数", prompt: "25 × 16 = 25 × 4 × 4 = ?", answer: 400, explain: "25×4=100，100×4=400。" },
+  { id: "fl.n.3", kind: "split", kindLabel: "拆数", prompt: "98 + 99 = 200 − ?", answer: 3, explain: "把 98 看成 100、99 看成 100，多加了 2+1=3。" },
+  { id: "fl.n.4", kind: "split", kindLabel: "拆数", prompt: "324 = 18 × ?", answer: 18, explain: "324 = 18 × 18。看到接近平方的数，可以想想 18×18。" },
+  { id: "fl.n.5", kind: "estimate", kindLabel: "估算", prompt: "198 × 4 大约是多少？（填整百数）", answer: 800, explain: "198 接近 200，200×4=800。" },
+  { id: "fl.n.6", kind: "estimate", kindLabel: "估算", prompt: "29 × 31 大约是多少？（填整百数）", answer: 900, explain: "29≈30，31≈30，30×30=900。" },
+  { id: "fl.n.7", kind: "estimate", kindLabel: "估算", prompt: "503 + 297 大约是多少？（填整百数）", answer: 800, explain: "503≈500，297≈300，约 800。" },
+  { id: "fl.n.8", kind: "estimate", kindLabel: "估算", prompt: "612 ÷ 6 大约是多少？（填整百数）", answer: 100, explain: "612≈600，600÷6=100。" },
+  { id: "fl.n.9", kind: "pattern", kindLabel: "找规律", prompt: "1, 4, 9, 16, 25, ?", answer: 36, explain: "1×1、2×2、3×3、4×4、5×5，下一个是 6×6=36。" },
+  { id: "fl.n.10", kind: "pattern", kindLabel: "找规律", prompt: "2, 4, 8, 16, ?", answer: 32, explain: "每次乘 2，16×2=32。" },
+  { id: "fl.n.11", kind: "pattern", kindLabel: "找规律", prompt: "1, 3, 6, 10, 15, ?", answer: 21, explain: "每次多 1：15+6=21。" },
+  { id: "fl.n.12", kind: "pattern", kindLabel: "找规律", prompt: "17 × 19 = ?（提示：18 × 18 = 324）", answer: 323, explain: "17×19 = 18×18 − 1 = 324 − 1 = 323。" },
+];
+
 const content = {
   schema: "content/2",
-  version: "0.3.0",
+  version: "0.4.0",
   bands: ["二下", "三上", "三下", "四上"],
   nodes, edges, fingerprints, items, authoring,
   entry: { startBand: "三上", startNodeId: "g3.mul.2x1", assumedBands: ["二下"] },
+  fluency: { sprint: { items: sprintItems }, sense: { puzzles: sensePuzzles } },
 };
 
 fs.writeFileSync(path.join(ROOT, "content", "map.json"), JSON.stringify(content, null, 1) + "\n", "utf8");

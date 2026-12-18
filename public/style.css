@@ -91,3 +91,9 @@ th { color: var(--muted); font-weight: 500; }
 .stuck-card { border: 2.5px solid var(--line); border-radius: 18px; background: var(--soft); padding: 14px 16px; margin: 12px 0; box-shadow: 4px 4px 0 var(--gold); }
 .stuck-tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 2px 10px; border-radius: 999px; background: var(--gold); border: 2px solid var(--line); margin-bottom: 8px; }
 .stuck-msg { font-size: 20px; font-weight: 800; line-height: 1.55; }
+.fluency-entry { border: 2.5px dashed var(--gold-deep); border-radius: 16px; background: #fff; padding: 10px 12px; margin-top: 14px; }
+.fluency-head { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.fluency-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.fluency-btns .btn.small { flex: 1; min-width: 120px; }
+.fluency-note { font-size: 14px; color: var(--muted); }
+.sprint-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-bottom: 8px; }
