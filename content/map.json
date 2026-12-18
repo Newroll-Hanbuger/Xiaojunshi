@@ -1,0 +1,2812 @@
+{
+ "schema": "content/2",
+ "version": "0.2.0",
+ "bands": [
+  "二下",
+  "三上",
+  "三下",
+  "四上"
+ ],
+ "nodes": [
+  {
+   "id": "g2.mul.table",
+   "title": "表内乘法（乘法口诀）",
+   "band": "二下",
+   "domain": "数与运算",
+   "card": {
+    "definition": "用乘法口诀算 1–9 的乘法",
+    "skill": "看到 a×b 立刻说出口诀和积",
+    "example": "6×7：六七四十二",
+    "misconceptions": [
+     "把 3×4 算成 3+4"
+    ],
+    "variationTypes": [
+     "直接算",
+     "填因数",
+     "解决简单问题"
+    ],
+    "boundaryCase": "0 和 1 的乘法、口诀规律"
+   }
+  },
+  {
+   "id": "g2.div.table",
+   "title": "表内除法（用口诀求商）",
+   "band": "二下",
+   "domain": "数与运算",
+   "card": {
+    "definition": "除法是乘法的逆运算",
+    "skill": "用口诀求商",
+    "example": "42÷6=7，想六七四十二",
+    "misconceptions": [
+     "口诀背反、商和除数弄混"
+    ],
+    "variationTypes": [
+     "直接算",
+     "填空",
+     "平均分"
+    ],
+    "boundaryCase": "表内整除，不带余数"
+   }
+  },
+  {
+   "id": "g2.addsub.1000",
+   "title": "千以内加减法（进位退位）",
+   "band": "二下",
+   "domain": "数与运算",
+   "card": {
+    "definition": "三位数加减，相同数位对齐",
+    "skill": "连续进位与退位",
+    "example": "48+27=75",
+    "misconceptions": [
+     "忘记进位、退位后十位没减 1"
+    ],
+    "variationTypes": [
+     "直接算",
+     "竖式改错",
+     "解决问题"
+    ],
+    "boundaryCase": "中间有 0 的退位"
+   }
+  },
+  {
+   "id": "g2.unit.length",
+   "title": "长度单位（米/分米/厘米）",
+   "band": "二下",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "1 米=10 分米=100 厘米",
+    "skill": "长度单位换算",
+    "example": "2 米=200 厘米",
+    "misconceptions": [
+     "进率记成 10"
+    ],
+    "variationTypes": [
+     "换算",
+     "比大小",
+     "估长度"
+    ],
+    "boundaryCase": "复名数换算"
+   }
+  },
+  {
+   "id": "g2.angle.basic",
+   "title": "角与直角",
+   "band": "二下",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "直角是 90°，比直角小是锐角、大是钝角",
+    "skill": "辨认直角、锐角、钝角",
+    "example": "三角尺上有一个直角",
+    "misconceptions": [
+     "角的大小和边的长短混淆"
+    ],
+    "variationTypes": [
+     "认角",
+     "比大小"
+    ],
+    "boundaryCase": "角的大小只看张口"
+   }
+  },
+  {
+   "id": "g3.mul.2x1",
+   "title": "两位数乘一位数（进位）",
+   "band": "三上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "两位数乘一位数，从个位乘起、满几十进几",
+    "skill": "进位乘法",
+    "example": "24×3=72",
+    "misconceptions": [
+     "忘记加进位"
+    ],
+    "variationTypes": [
+     "直接算",
+     "竖式",
+     "解决问题"
+    ],
+    "boundaryCase": "个位乘积满十"
+   }
+  },
+  {
+   "id": "g3.mul.3x1",
+   "title": "三位数乘一位数",
+   "band": "三上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "三位数乘一位数，注意中间、末尾有 0",
+    "skill": "连续进位",
+    "example": "128×4=512",
+    "misconceptions": [
+     "中间 0 漏乘"
+    ],
+    "variationTypes": [
+     "直接算",
+     "改错",
+     "解决问题"
+    ],
+    "boundaryCase": "中间有 0 的乘法"
+   }
+  },
+  {
+   "id": "g3.addsub.10000",
+   "title": "万以内加减法",
+   "band": "三上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "四位数加减，连续进位与退位",
+    "skill": "连续进位、连续退位",
+    "example": "345+287=632",
+    "misconceptions": [
+     "忘记退位"
+    ],
+    "variationTypes": [
+     "直接算",
+     "验算",
+     "解决问题"
+    ],
+    "boundaryCase": "连续退位"
+   }
+  },
+  {
+   "id": "g3.time",
+   "title": "时、分、秒",
+   "band": "三上",
+   "domain": "量与计量",
+   "card": {
+    "definition": "1 时=60 分，1 分=60 秒",
+    "skill": "时间单位换算与经过时间",
+    "example": "2 时=120 分",
+    "misconceptions": [
+     "进率当成 100"
+    ],
+    "variationTypes": [
+     "换算",
+     "经过时间",
+     "比较"
+    ],
+    "boundaryCase": "跨整点的经过时间"
+   }
+  },
+  {
+   "id": "g3.measure",
+   "title": "测量（毫米/分米/千米/吨）",
+   "band": "三上",
+   "domain": "量与计量",
+   "card": {
+    "definition": "新增长度与质量单位及进率",
+    "skill": "单位换算",
+    "example": "3 千米=3000 米",
+    "misconceptions": [
+     "千米与米的进率弄错"
+    ],
+    "variationTypes": [
+     "换算",
+     "选单位",
+     "估测"
+    ],
+    "boundaryCase": "吨与千克"
+   }
+  },
+  {
+   "id": "g3.bei",
+   "title": "倍的认识",
+   "band": "三上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "求一个数的几倍用乘法；求一个数是另一个数的几倍用除法",
+    "skill": "先找标准量",
+    "example": "6 的 4 倍是 24",
+    "misconceptions": [
+     "把「倍」当成加"
+    ],
+    "variationTypes": [
+     "求几倍",
+     "求倍数",
+     "解决问题"
+    ],
+    "boundaryCase": "分清谁是标准量"
+   }
+  },
+  {
+   "id": "g3.shape.rect",
+   "title": "长方形与正方形（周长）",
+   "band": "三上",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "长方形对边相等，正方形四边相等；周长是一周的长度",
+    "skill": "周长公式",
+    "example": "(8+5)×2=26",
+    "misconceptions": [
+     "只算长加宽，忘了乘 2"
+    ],
+    "variationTypes": [
+     "直接算",
+     "逆求边长",
+     "解决问题"
+    ],
+    "boundaryCase": "已知周长求边长"
+   }
+  },
+  {
+   "id": "g3.frac.initial",
+   "title": "分数的初步认识",
+   "band": "三上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "平均分才有分数；认识几分之一、几分之几",
+    "skill": "认分母分子、同分母比大小",
+    "example": "3/8 里有 3 个 1/8",
+    "misconceptions": [
+     "分母越大分数越大"
+    ],
+    "variationTypes": [
+     "认分数",
+     "比大小",
+     "简单加减"
+    ],
+    "boundaryCase": "必须平均分"
+   }
+  },
+  {
+   "id": "g3.div.1",
+   "title": "除数是一位数的除法",
+   "band": "三下",
+   "domain": "数与运算",
+   "card": {
+    "definition": "从高位除起，余数要比除数小",
+    "skill": "竖式除法",
+    "example": "84÷4=21",
+    "misconceptions": [
+     "商的数位对错、漏写 0"
+    ],
+    "variationTypes": [
+     "直接算",
+     "余数",
+     "解决问题"
+    ],
+    "boundaryCase": "商中间有 0"
+   }
+  },
+  {
+   "id": "g3.mul.2x2",
+   "title": "两位数乘两位数",
+   "band": "三下",
+   "domain": "数与运算",
+   "card": {
+    "definition": "拆成两次乘，再相加",
+    "skill": "竖式第二层要错位",
+    "example": "23×14=322",
+    "misconceptions": [
+     "第二层没有错位"
+    ],
+    "variationTypes": [
+     "直接算",
+     "估算",
+     "解决问题"
+    ],
+    "boundaryCase": "进位叠加"
+   }
+  },
+  {
+   "id": "g3.area",
+   "title": "面积（长方形、正方形面积）",
+   "band": "三下",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "面积=长×宽；周长是一周的长度",
+    "skill": "面积公式与面积单位",
+    "example": "8×6=48 平方厘米",
+    "misconceptions": [
+     "周长面积弄混"
+    ],
+    "variationTypes": [
+     "直接算",
+     "单位换算",
+     "解决问题"
+    ],
+    "boundaryCase": "面积单位进率是 100"
+   }
+  },
+  {
+   "id": "g3.year.month.day",
+   "title": "年、月、日",
+   "band": "三下",
+   "domain": "量与计量",
+   "card": {
+    "definition": "大月 31 天、小月 30 天，二月分平闰",
+    "skill": "平闰年判断与 24 时计时",
+    "example": "闰年二月 29 天",
+    "misconceptions": [
+     "把二月固定 28 天"
+    ],
+    "variationTypes": [
+     "判断闰年",
+     "算天数",
+     "经过时间"
+    ],
+    "boundaryCase": "整百年要能被 400 整除"
+   }
+  },
+  {
+   "id": "g3.decimal.initial",
+   "title": "小数的初步认识",
+   "band": "三下",
+   "domain": "数与运算",
+   "card": {
+    "definition": "一位小数表示十分之几",
+    "skill": "一位小数读写、比较与加减",
+    "example": "0.3+0.4=0.7",
+    "misconceptions": [
+     "小数点没对齐"
+    ],
+    "variationTypes": [
+     "读写",
+     "比较",
+     "加减"
+    ],
+    "boundaryCase": "小数进位到 1"
+   }
+  },
+  {
+   "id": "g3.stats",
+   "title": "复式统计表",
+   "band": "三下",
+   "domain": "统计与概率",
+   "card": {
+    "definition": "把两组数据合并整理在一张表里",
+    "skill": "读表、求合计数",
+    "example": "两组人数相加",
+    "misconceptions": [
+     "看错行列"
+    ],
+    "variationTypes": [
+     "读表",
+     "求合计",
+     "解决问题"
+    ],
+    "boundaryCase": "合计与总计"
+   }
+  },
+  {
+   "id": "g3.dir",
+   "title": "位置与方向",
+   "band": "三下",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "东、南、西、北与东南等八个方向；地图上北下南",
+    "skill": "辨认方向",
+    "example": "早晨面向太阳，前面是东",
+    "misconceptions": [
+     "方向与朝向混淆"
+    ],
+    "variationTypes": [
+     "认方向",
+     "看图找位置"
+    ],
+    "boundaryCase": "相对方向"
+   }
+  },
+  {
+   "id": "g3.combo",
+   "title": "搭配与集合",
+   "band": "三下",
+   "domain": "数与代数",
+   "card": {
+    "definition": "搭配用乘法计数，集合用重叠部分",
+    "skill": "有序思考，不重不漏",
+    "example": "3 件上衣 2 条裤子共 6 种搭配",
+    "misconceptions": [
+     "重复或遗漏"
+    ],
+    "variationTypes": [
+     "搭配计数",
+     "集合重叠"
+    ],
+    "boundaryCase": "有序不重不漏"
+   }
+  },
+  {
+   "id": "g4.mul.3x2",
+   "title": "三位数乘两位数",
+   "band": "四上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "三位数乘两位数，分两层乘再相加",
+    "skill": "竖式对齐与进位",
+    "example": "234×12=2808",
+    "misconceptions": [
+     "第二层错位"
+    ],
+    "variationTypes": [
+     "直接算",
+     "估算",
+     "解决问题"
+    ],
+    "boundaryCase": "末尾有 0"
+   }
+  },
+  {
+   "id": "g4.div.2",
+   "title": "除数是两位数的除法",
+   "band": "四上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "把除数看作整十数试商，再调商",
+    "skill": "试商与调商",
+    "example": "780÷26=30",
+    "misconceptions": [
+     "商的位置写错"
+    ],
+    "variationTypes": [
+     "直接算",
+     "余数",
+     "解决问题"
+    ],
+    "boundaryCase": "调商"
+   }
+  },
+  {
+   "id": "g4.large.num",
+   "title": "大数的认识",
+   "band": "四上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "亿以内、亿以上的计数单位与读法",
+    "skill": "数位顺序表与改写",
+    "example": "1 亿=10000 万",
+    "misconceptions": [
+     "数位错位"
+    ],
+    "variationTypes": [
+     "读写",
+     "改写",
+     "比大小"
+    ],
+    "boundaryCase": "四舍五入求近似数"
+   }
+  },
+  {
+   "id": "g4.line",
+   "title": "线与角",
+   "band": "四上",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "线段、射线、直线；角的度量",
+    "skill": "量角器与角的度数",
+    "example": "平角 180°、周角 360°",
+    "misconceptions": [
+     "量角看错内外圈刻度"
+    ],
+    "variationTypes": [
+     "认线",
+     "算角度",
+     "量角"
+    ],
+    "boundaryCase": "0 刻度线要对齐一条边"
+   }
+  },
+  {
+   "id": "g4.quad",
+   "title": "平行四边形与梯形",
+   "band": "四上",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "两组对边分别平行的是平行四边形；只有一组的是梯形",
+    "skill": "辨认图形与画高",
+    "example": "平行四边形有两组对边平行",
+    "misconceptions": [
+     "把梯形当成平行四边形"
+    ],
+    "variationTypes": [
+     "辨认",
+     "画高"
+    ],
+    "boundaryCase": "正方形、长方形是特殊的平行四边形"
+   }
+  },
+  {
+   "id": "g4.par",
+   "title": "平行与垂直",
+   "band": "四上",
+   "domain": "图形与几何",
+   "card": {
+    "definition": "同一平面内两条直线的位置关系",
+    "skill": "辨认平行与垂直",
+    "example": "垂直相交成 90°",
+    "misconceptions": [
+     "相交与垂直混淆"
+    ],
+    "variationTypes": [
+     "辨认",
+     "画垂线"
+    ],
+    "boundaryCase": "必须在同一平面内"
+   }
+  },
+  {
+   "id": "g4.calc.law",
+   "title": "运算律",
+   "band": "四上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "加法交换、结合；乘法交换、结合、分配",
+    "skill": "凑整简算",
+    "example": "25×4=100，125×8=1000",
+    "misconceptions": [
+     "分配律漏乘"
+    ],
+    "variationTypes": [
+     "简算",
+     "填空",
+     "判断"
+    ],
+    "boundaryCase": "减法和除法没有交换律"
+   }
+  },
+  {
+   "id": "g4.decimal.meaning",
+   "title": "小数的意义与性质",
+   "band": "四上",
+   "domain": "数与运算",
+   "card": {
+    "definition": "小数的计数单位与性质",
+    "skill": "理解计数单位、比较大小与改写",
+    "example": "0.25 里有 25 个 0.01",
+    "misconceptions": [
+     "小数位数多就认为数大"
+    ],
+    "variationTypes": [
+     "意义",
+     "比较",
+     "改写"
+    ],
+    "boundaryCase": "末尾添 0 大小不变"
+   }
+  },
+  {
+   "id": "g4.stat",
+   "title": "条形统计图",
+   "band": "四上",
+   "domain": "统计与概率",
+   "card": {
+    "definition": "用直条的长短表示数量的多少",
+    "skill": "读图、比较与求合计",
+    "example": "直条越长数量越多",
+    "misconceptions": [
+     "看错一格代表几"
+    ],
+    "variationTypes": [
+     "读图",
+     "求合计",
+     "提问"
+    ],
+    "boundaryCase": "一格表示多个单位"
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "g2.mul.table",
+   "to": "g2.div.table",
+   "why": "不会「表内乘法（乘法口诀）」就做不对「表内除法（用口诀求商）」"
+  },
+  {
+   "from": "g2.mul.table",
+   "to": "g3.mul.2x1",
+   "why": "不会「表内乘法（乘法口诀）」就做不对「两位数乘一位数（进位）」"
+  },
+  {
+   "from": "g2.addsub.1000",
+   "to": "g3.mul.2x1",
+   "why": "不会「千以内加减法（进位退位）」就做不对「两位数乘一位数（进位）」"
+  },
+  {
+   "from": "g3.mul.2x1",
+   "to": "g3.mul.3x1",
+   "why": "不会「两位数乘一位数（进位）」就做不对「三位数乘一位数」"
+  },
+  {
+   "from": "g2.addsub.1000",
+   "to": "g3.addsub.10000",
+   "why": "不会「千以内加减法（进位退位）」就做不对「万以内加减法」"
+  },
+  {
+   "from": "g2.addsub.1000",
+   "to": "g3.time",
+   "why": "不会「千以内加减法（进位退位）」就做不对「时、分、秒」"
+  },
+  {
+   "from": "g2.unit.length",
+   "to": "g3.measure",
+   "why": "不会「长度单位（米/分米/厘米）」就做不对「测量（毫米/分米/千米/吨）」"
+  },
+  {
+   "from": "g2.mul.table",
+   "to": "g3.bei",
+   "why": "不会「表内乘法（乘法口诀）」就做不对「倍的认识」"
+  },
+  {
+   "from": "g2.div.table",
+   "to": "g3.bei",
+   "why": "不会「表内除法（用口诀求商）」就做不对「倍的认识」"
+  },
+  {
+   "from": "g2.unit.length",
+   "to": "g3.shape.rect",
+   "why": "不会「长度单位（米/分米/厘米）」就做不对「长方形与正方形（周长）」"
+  },
+  {
+   "from": "g2.angle.basic",
+   "to": "g3.shape.rect",
+   "why": "不会「角与直角」就做不对「长方形与正方形（周长）」"
+  },
+  {
+   "from": "g2.div.table",
+   "to": "g3.frac.initial",
+   "why": "不会「表内除法（用口诀求商）」就做不对「分数的初步认识」"
+  },
+  {
+   "from": "g2.div.table",
+   "to": "g3.div.1",
+   "why": "不会「表内除法（用口诀求商）」就做不对「除数是一位数的除法」"
+  },
+  {
+   "from": "g3.mul.2x1",
+   "to": "g3.div.1",
+   "why": "不会「两位数乘一位数（进位）」就做不对「除数是一位数的除法」"
+  },
+  {
+   "from": "g3.mul.2x1",
+   "to": "g3.mul.2x2",
+   "why": "不会「两位数乘一位数（进位）」就做不对「两位数乘两位数」"
+  },
+  {
+   "from": "g3.addsub.10000",
+   "to": "g3.mul.2x2",
+   "why": "不会「万以内加减法」就做不对「两位数乘两位数」"
+  },
+  {
+   "from": "g3.shape.rect",
+   "to": "g3.area",
+   "why": "不会「长方形与正方形（周长）」就做不对「面积（长方形、正方形面积）」"
+  },
+  {
+   "from": "g3.mul.2x2",
+   "to": "g3.area",
+   "why": "不会「两位数乘两位数」就做不对「面积（长方形、正方形面积）」"
+  },
+  {
+   "from": "g2.unit.length",
+   "to": "g3.area",
+   "why": "不会「长度单位（米/分米/厘米）」就做不对「面积（长方形、正方形面积）」"
+  },
+  {
+   "from": "g3.time",
+   "to": "g3.year.month.day",
+   "why": "不会「时、分、秒」就做不对「年、月、日」"
+  },
+  {
+   "from": "g2.addsub.1000",
+   "to": "g3.year.month.day",
+   "why": "不会「千以内加减法（进位退位）」就做不对「年、月、日」"
+  },
+  {
+   "from": "g3.frac.initial",
+   "to": "g3.decimal.initial",
+   "why": "不会「分数的初步认识」就做不对「小数的初步认识」"
+  },
+  {
+   "from": "g2.addsub.1000",
+   "to": "g3.stats",
+   "why": "不会「千以内加减法（进位退位）」就做不对「复式统计表」"
+  },
+  {
+   "from": "g2.angle.basic",
+   "to": "g3.dir",
+   "why": "不会「角与直角」就做不对「位置与方向」"
+  },
+  {
+   "from": "g2.mul.table",
+   "to": "g3.combo",
+   "why": "不会「表内乘法（乘法口诀）」就做不对「搭配与集合」"
+  },
+  {
+   "from": "g3.mul.2x2",
+   "to": "g4.mul.3x2",
+   "why": "不会「两位数乘两位数」就做不对「三位数乘两位数」"
+  },
+  {
+   "from": "g3.mul.3x1",
+   "to": "g4.mul.3x2",
+   "why": "不会「三位数乘一位数」就做不对「三位数乘两位数」"
+  },
+  {
+   "from": "g3.div.1",
+   "to": "g4.div.2",
+   "why": "不会「除数是一位数的除法」就做不对「除数是两位数的除法」"
+  },
+  {
+   "from": "g3.mul.2x2",
+   "to": "g4.div.2",
+   "why": "不会「两位数乘两位数」就做不对「除数是两位数的除法」"
+  },
+  {
+   "from": "g3.addsub.10000",
+   "to": "g4.large.num",
+   "why": "不会「万以内加减法」就做不对「大数的认识」"
+  },
+  {
+   "from": "g3.measure",
+   "to": "g4.line",
+   "why": "不会「测量（毫米/分米/千米/吨）」就做不对「线与角」"
+  },
+  {
+   "from": "g2.angle.basic",
+   "to": "g4.line",
+   "why": "不会「角与直角」就做不对「线与角」"
+  },
+  {
+   "from": "g4.line",
+   "to": "g4.quad",
+   "why": "不会「线与角」就做不对「平行四边形与梯形」"
+  },
+  {
+   "from": "g3.shape.rect",
+   "to": "g4.quad",
+   "why": "不会「长方形与正方形（周长）」就做不对「平行四边形与梯形」"
+  },
+  {
+   "from": "g4.line",
+   "to": "g4.par",
+   "why": "不会「线与角」就做不对「平行与垂直」"
+  },
+  {
+   "from": "g3.mul.2x2",
+   "to": "g4.calc.law",
+   "why": "不会「两位数乘两位数」就做不对「运算律」"
+  },
+  {
+   "from": "g3.addsub.10000",
+   "to": "g4.calc.law",
+   "why": "不会「万以内加减法」就做不对「运算律」"
+  },
+  {
+   "from": "g3.decimal.initial",
+   "to": "g4.decimal.meaning",
+   "why": "不会「小数的初步认识」就做不对「小数的意义与性质」"
+  },
+  {
+   "from": "g3.frac.initial",
+   "to": "g4.decimal.meaning",
+   "why": "不会「分数的初步认识」就做不对「小数的意义与性质」"
+  },
+  {
+   "from": "g3.stats",
+   "to": "g4.stat",
+   "why": "不会「复式统计表」就做不对「条形统计图」"
+  }
+ ],
+ "fingerprints": [
+  {
+   "id": "fp.add.nocarry",
+   "nodeId": "g2.addsub.1000",
+   "title": "加法忘了进位",
+   "wrongExample": "48 + 27 算成 65",
+   "explain": {
+    "prompt": "上次 48 + 27 你算成了 65，是哪一步出的问题？",
+    "options": [
+     "个位满十，没向十位进 1",
+     "十位上的数加错了",
+     "把 48 抄成了 84"
+    ],
+    "correctIndex": 0
+   }
+  },
+  {
+   "id": "fp.mul.as.add",
+   "nodeId": "g3.mul.2x1",
+   "title": "把乘法当成了加法",
+   "wrongExample": "24 × 3 算成 27",
+   "explain": {
+    "prompt": "上次 24 × 3 你算成了 27，是怎么来的？",
+    "options": [
+     "把 24 和 3 相加了",
+     "忘记加进位了",
+     "口诀背错了"
+    ],
+    "correctIndex": 0
+   }
+  },
+  {
+   "id": "fp.rect.one.side",
+   "nodeId": "g3.shape.rect",
+   "title": "周长只算了一条长加一条宽",
+   "wrongExample": "(8+5) 只算 13",
+   "explain": {
+    "prompt": "上次算长方形周长你写成了 13，漏了哪一步？",
+    "options": [
+     "只算了一长一宽，忘了乘 2",
+     "长和宽相加错了",
+     "把周长当成面积了"
+    ],
+    "correctIndex": 0
+   }
+  },
+  {
+   "id": "fp.perim.as.area",
+   "nodeId": "g3.area",
+   "title": "周长和面积弄混了",
+   "wrongExample": "面积题算成了周长",
+   "explain": {
+    "prompt": "上次求长方形面积，你算成了 28，问题出在哪？",
+    "options": [
+     "求的是周长，不是面积",
+     "乘法算错了",
+     "单位换算错了"
+    ],
+    "correctIndex": 0
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "g2.mul.table#p1",
+   "nodeId": "g2.mul.table",
+   "kind": "practice",
+   "prompt": "6 × 7 = ?",
+   "expr": "6*7",
+   "answer": 42,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.mul.table#p2",
+   "nodeId": "g2.mul.table",
+   "kind": "practice",
+   "prompt": "8 × 9 = ?",
+   "expr": "8*9",
+   "answer": 72,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.mul.table#v1",
+   "nodeId": "g2.mul.table",
+   "kind": "variant",
+   "prompt": "9 × 4 = ?",
+   "expr": "9*4",
+   "answer": 36,
+   "input": "numeric",
+   "variantGroup": "g2.mul.table:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.mul.table#v2",
+   "nodeId": "g2.mul.table",
+   "kind": "variant",
+   "prompt": "一盒彩笔有 6 支，4 盒一共有多少支？",
+   "expr": "6*4",
+   "answer": 24,
+   "input": "numeric",
+   "variantGroup": "g2.mul.table:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.div.table#p1",
+   "nodeId": "g2.div.table",
+   "kind": "practice",
+   "prompt": "42 ÷ 6 = ?",
+   "expr": "42/6",
+   "answer": 7,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.div.table#p2",
+   "nodeId": "g2.div.table",
+   "kind": "practice",
+   "prompt": "56 ÷ 7 = ?",
+   "expr": "56/7",
+   "answer": 8,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.div.table#v1",
+   "nodeId": "g2.div.table",
+   "kind": "variant",
+   "prompt": "36 ÷ 4 = ?",
+   "expr": "36/4",
+   "answer": 9,
+   "input": "numeric",
+   "variantGroup": "g2.div.table:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.div.table#v2",
+   "nodeId": "g2.div.table",
+   "kind": "variant",
+   "prompt": "把 24 个苹果平均分给 4 人，每人几个？",
+   "expr": "24/4",
+   "answer": 6,
+   "input": "numeric",
+   "variantGroup": "g2.div.table:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.addsub.1000#p1",
+   "nodeId": "g2.addsub.1000",
+   "kind": "practice",
+   "prompt": "48 + 27 = ?",
+   "expr": "48 + 27",
+   "answer": 75,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [
+    {
+     "value": 65,
+     "fingerprint": "fp.add.nocarry"
+    }
+   ],
+   "steps": 1
+  },
+  {
+   "id": "g2.addsub.1000#p2",
+   "nodeId": "g2.addsub.1000",
+   "kind": "practice",
+   "prompt": "83 - 36 = ?",
+   "expr": "83 - 36",
+   "answer": 47,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.addsub.1000#v1",
+   "nodeId": "g2.addsub.1000",
+   "kind": "variant",
+   "prompt": "56 + 38 = ?",
+   "expr": "56 + 38",
+   "answer": 94,
+   "input": "numeric",
+   "variantGroup": "g2.addsub.1000:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.addsub.1000#v2",
+   "nodeId": "g2.addsub.1000",
+   "kind": "variant",
+   "prompt": "图书角有 85 本书，借走 29 本，还剩多少本？",
+   "expr": "85 - 29",
+   "answer": 56,
+   "input": "numeric",
+   "variantGroup": "g2.addsub.1000:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.unit.length#p1",
+   "nodeId": "g2.unit.length",
+   "kind": "practice",
+   "prompt": "2 米 = ( ) 厘米",
+   "expr": "2*100",
+   "answer": 200,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.unit.length#p2",
+   "nodeId": "g2.unit.length",
+   "kind": "practice",
+   "prompt": "1 米 = ( ) 分米",
+   "expr": "1*10",
+   "answer": 10,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.unit.length#v1",
+   "nodeId": "g2.unit.length",
+   "kind": "variant",
+   "prompt": "30 分米 = ( ) 米",
+   "expr": "30/10",
+   "answer": 3,
+   "input": "numeric",
+   "variantGroup": "g2.unit.length:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.unit.length#v2",
+   "nodeId": "g2.unit.length",
+   "kind": "variant",
+   "prompt": "课桌高 7 分米，合 ( ) 厘米",
+   "expr": "7*10",
+   "answer": 70,
+   "input": "numeric",
+   "variantGroup": "g2.unit.length:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.angle.basic#p1",
+   "nodeId": "g2.angle.basic",
+   "kind": "practice",
+   "prompt": "直角是（ ）度。",
+   "expr": "90",
+   "answer": 90,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.angle.basic#p2",
+   "nodeId": "g2.angle.basic",
+   "kind": "practice",
+   "prompt": "三角尺上有（ ）个直角。",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.angle.basic#v1",
+   "nodeId": "g2.angle.basic",
+   "kind": "variant",
+   "prompt": "一个角比直角小，它是锐角。是锐角写 1，不是写 0。",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g2.angle.basic:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g2.angle.basic#v2",
+   "nodeId": "g2.angle.basic",
+   "kind": "variant",
+   "prompt": "钟面上 3 时整，时针和分针成直角，这个角是（ ）度。",
+   "expr": "90",
+   "answer": 90,
+   "input": "numeric",
+   "variantGroup": "g2.angle.basic:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x1#p1",
+   "nodeId": "g3.mul.2x1",
+   "kind": "practice",
+   "prompt": "24 × 3 = ?",
+   "expr": "24*3",
+   "answer": 72,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [
+    {
+     "value": 27,
+     "fingerprint": "fp.mul.as.add"
+    }
+   ],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x1#p2",
+   "nodeId": "g3.mul.2x1",
+   "kind": "practice",
+   "prompt": "36 × 4 = ?",
+   "expr": "36*4",
+   "answer": 144,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x1#v1",
+   "nodeId": "g3.mul.2x1",
+   "kind": "variant",
+   "prompt": "18 × 5 = ?",
+   "expr": "18*5",
+   "answer": 90,
+   "input": "numeric",
+   "variantGroup": "g3.mul.2x1:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x1#v2",
+   "nodeId": "g3.mul.2x1",
+   "kind": "variant",
+   "prompt": "每箱牛奶 24 瓶，3 箱一共多少瓶？",
+   "expr": "24*3",
+   "answer": 72,
+   "input": "numeric",
+   "variantGroup": "g3.mul.2x1:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.3x1#p1",
+   "nodeId": "g3.mul.3x1",
+   "kind": "practice",
+   "prompt": "128 × 4 = ?",
+   "expr": "128*4",
+   "answer": 512,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.3x1#p2",
+   "nodeId": "g3.mul.3x1",
+   "kind": "practice",
+   "prompt": "205 × 3 = ?",
+   "expr": "205*3",
+   "answer": 615,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.3x1#v1",
+   "nodeId": "g3.mul.3x1",
+   "kind": "variant",
+   "prompt": "132 × 3 = ?",
+   "expr": "132*3",
+   "answer": 396,
+   "input": "numeric",
+   "variantGroup": "g3.mul.3x1:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.3x1#v2",
+   "nodeId": "g3.mul.3x1",
+   "kind": "variant",
+   "prompt": "一列火车每小时行 128 千米，4 小时行多少千米？",
+   "expr": "128*4",
+   "answer": 512,
+   "input": "numeric",
+   "variantGroup": "g3.mul.3x1:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.addsub.10000#p1",
+   "nodeId": "g3.addsub.10000",
+   "kind": "practice",
+   "prompt": "345 + 287 = ?",
+   "expr": "345+287",
+   "answer": 632,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.addsub.10000#p2",
+   "nodeId": "g3.addsub.10000",
+   "kind": "practice",
+   "prompt": "700 - 358 = ?",
+   "expr": "700-358",
+   "answer": 342,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.addsub.10000#v1",
+   "nodeId": "g3.addsub.10000",
+   "kind": "variant",
+   "prompt": "456 + 378 = ?",
+   "expr": "456+378",
+   "answer": 834,
+   "input": "numeric",
+   "variantGroup": "g3.addsub.10000:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.addsub.10000#v2",
+   "nodeId": "g3.addsub.10000",
+   "kind": "variant",
+   "prompt": "学校有图书 800 本，借出 356 本，还剩多少本？",
+   "expr": "800-356",
+   "answer": 444,
+   "input": "numeric",
+   "variantGroup": "g3.addsub.10000:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.time#p1",
+   "nodeId": "g3.time",
+   "kind": "practice",
+   "prompt": "2 时 = ( ) 分",
+   "expr": "2*60",
+   "answer": 120,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.time#p2",
+   "nodeId": "g3.time",
+   "kind": "practice",
+   "prompt": "1 分 = ( ) 秒",
+   "expr": "60",
+   "answer": 60,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.time#v1",
+   "nodeId": "g3.time",
+   "kind": "variant",
+   "prompt": "3 分 = ( ) 秒",
+   "expr": "3*60",
+   "answer": 180,
+   "input": "numeric",
+   "variantGroup": "g3.time:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.time#v2",
+   "nodeId": "g3.time",
+   "kind": "variant",
+   "prompt": "小明 7:30 出门，7:45 到校，路上用了（ ）分钟。",
+   "expr": "15",
+   "answer": 15,
+   "input": "numeric",
+   "variantGroup": "g3.time:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.measure#p1",
+   "nodeId": "g3.measure",
+   "kind": "practice",
+   "prompt": "3 千米 = ( ) 米",
+   "expr": "3*1000",
+   "answer": 3000,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.measure#p2",
+   "nodeId": "g3.measure",
+   "kind": "practice",
+   "prompt": "2 吨 = ( ) 千克",
+   "expr": "2*1000",
+   "answer": 2000,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.measure#v1",
+   "nodeId": "g3.measure",
+   "kind": "variant",
+   "prompt": "5 分米 = ( ) 毫米",
+   "expr": "5*100",
+   "answer": 500,
+   "input": "numeric",
+   "variantGroup": "g3.measure:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.measure#v2",
+   "nodeId": "g3.measure",
+   "kind": "variant",
+   "prompt": "一枚硬币厚约 2 毫米，5 枚叠起来厚（ ）毫米。",
+   "expr": "2*5",
+   "answer": 10,
+   "input": "numeric",
+   "variantGroup": "g3.measure:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.bei#p1",
+   "nodeId": "g3.bei",
+   "kind": "practice",
+   "prompt": "8 的 3 倍是多少？",
+   "expr": "8*3",
+   "answer": 24,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.bei#p2",
+   "nodeId": "g3.bei",
+   "kind": "practice",
+   "prompt": "24 是 6 的几倍？",
+   "expr": "24/6",
+   "answer": 4,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.bei#v1",
+   "nodeId": "g3.bei",
+   "kind": "variant",
+   "prompt": "7 的 5 倍是多少？",
+   "expr": "7*5",
+   "answer": 35,
+   "input": "numeric",
+   "variantGroup": "g3.bei:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.bei#v2",
+   "nodeId": "g3.bei",
+   "kind": "variant",
+   "prompt": "红花有 6 朵，黄花朵数是红花的 4 倍，黄花有多少朵？",
+   "expr": "6*4",
+   "answer": 24,
+   "input": "numeric",
+   "variantGroup": "g3.bei:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.shape.rect#p1",
+   "nodeId": "g3.shape.rect",
+   "kind": "practice",
+   "prompt": "长 8 厘米、宽 5 厘米的长方形，周长是多少厘米？",
+   "expr": "(8+5)*2",
+   "answer": 26,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [
+    {
+     "value": 13,
+     "fingerprint": "fp.rect.one.side"
+    }
+   ],
+   "steps": 1
+  },
+  {
+   "id": "g3.shape.rect#p2",
+   "nodeId": "g3.shape.rect",
+   "kind": "practice",
+   "prompt": "边长 6 厘米的正方形，周长是多少厘米？",
+   "expr": "6*4",
+   "answer": 24,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.shape.rect#v1",
+   "nodeId": "g3.shape.rect",
+   "kind": "variant",
+   "prompt": "长 10 米、宽 4 米的长方形，周长是多少米？",
+   "expr": "(10+4)*2",
+   "answer": 28,
+   "input": "numeric",
+   "variantGroup": "g3.shape.rect:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.shape.rect#v2",
+   "nodeId": "g3.shape.rect",
+   "kind": "variant",
+   "prompt": "长方形花坛长 9 米、宽 6 米，四周围一圈篱笆，篱笆长多少米？",
+   "expr": "(9+6)*2",
+   "answer": 30,
+   "input": "numeric",
+   "variantGroup": "g3.shape.rect:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.frac.initial#p1",
+   "nodeId": "g3.frac.initial",
+   "kind": "practice",
+   "prompt": "3/8 里有几个 1/8？（写分子）",
+   "expr": "3",
+   "answer": 3,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.frac.initial#p2",
+   "nodeId": "g3.frac.initial",
+   "kind": "practice",
+   "prompt": "把一张纸平均分成 5 份，每份是它的几分之一？写分母。",
+   "expr": "5",
+   "answer": 5,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.frac.initial#v1",
+   "nodeId": "g3.frac.initial",
+   "kind": "variant",
+   "prompt": "5/9 里有几个 1/9？",
+   "expr": "5",
+   "answer": 5,
+   "input": "numeric",
+   "variantGroup": "g3.frac.initial:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.frac.initial#v2",
+   "nodeId": "g3.frac.initial",
+   "kind": "variant",
+   "prompt": "一块蛋糕平均分给 4 人，每人分得它的四分之一。分母是几？",
+   "expr": "4",
+   "answer": 4,
+   "input": "numeric",
+   "variantGroup": "g3.frac.initial:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.div.1#p1",
+   "nodeId": "g3.div.1",
+   "kind": "practice",
+   "prompt": "84 ÷ 4 = ?",
+   "expr": "84/4",
+   "answer": 21,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.div.1#p2",
+   "nodeId": "g3.div.1",
+   "kind": "practice",
+   "prompt": "96 ÷ 3 = ?",
+   "expr": "96/3",
+   "answer": 32,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.div.1#v1",
+   "nodeId": "g3.div.1",
+   "kind": "variant",
+   "prompt": "72 ÷ 6 = ?",
+   "expr": "72/6",
+   "answer": 12,
+   "input": "numeric",
+   "variantGroup": "g3.div.1:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.div.1#v2",
+   "nodeId": "g3.div.1",
+   "kind": "variant",
+   "prompt": "把 84 本书平均分给 4 个班，每班分到多少本？",
+   "expr": "84/4",
+   "answer": 21,
+   "input": "numeric",
+   "variantGroup": "g3.div.1:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x2#p1",
+   "nodeId": "g3.mul.2x2",
+   "kind": "practice",
+   "prompt": "23 × 14 = ?",
+   "expr": "23*14",
+   "answer": 322,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x2#p2",
+   "nodeId": "g3.mul.2x2",
+   "kind": "practice",
+   "prompt": "32 × 21 = ?",
+   "expr": "32*21",
+   "answer": 672,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x2#v1",
+   "nodeId": "g3.mul.2x2",
+   "kind": "variant",
+   "prompt": "12 × 43 = ?",
+   "expr": "12*43",
+   "answer": 516,
+   "input": "numeric",
+   "variantGroup": "g3.mul.2x2:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.mul.2x2#v2",
+   "nodeId": "g3.mul.2x2",
+   "kind": "variant",
+   "prompt": "每排 23 人，一共 14 排，一共有多少人？",
+   "expr": "23*14",
+   "answer": 322,
+   "input": "numeric",
+   "variantGroup": "g3.mul.2x2:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.area#p1",
+   "nodeId": "g3.area",
+   "kind": "practice",
+   "prompt": "长 8 厘米、宽 6 厘米的长方形，面积是多少平方厘米？",
+   "expr": "8*6",
+   "answer": 48,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [
+    {
+     "value": 28,
+     "fingerprint": "fp.perim.as.area"
+    }
+   ],
+   "steps": 1
+  },
+  {
+   "id": "g3.area#p2",
+   "nodeId": "g3.area",
+   "kind": "practice",
+   "prompt": "边长 5 厘米的正方形，面积是多少平方厘米？",
+   "expr": "5*5",
+   "answer": 25,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.area#v1",
+   "nodeId": "g3.area",
+   "kind": "variant",
+   "prompt": "长 9 米、宽 4 米的长方形，面积是多少平方米？",
+   "expr": "9*4",
+   "answer": 36,
+   "input": "numeric",
+   "variantGroup": "g3.area:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.area#v2",
+   "nodeId": "g3.area",
+   "kind": "variant",
+   "prompt": "一块长方形菜地长 12 米、宽 7 米，面积是多少平方米？",
+   "expr": "12*7",
+   "answer": 84,
+   "input": "numeric",
+   "variantGroup": "g3.area:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.year.month.day#p1",
+   "nodeId": "g3.year.month.day",
+   "kind": "practice",
+   "prompt": "2024 年是闰年，2 月有几天？",
+   "expr": "29",
+   "answer": 29,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.year.month.day#p2",
+   "nodeId": "g3.year.month.day",
+   "kind": "practice",
+   "prompt": "一年有几个月？",
+   "expr": "12",
+   "answer": 12,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.year.month.day#v1",
+   "nodeId": "g3.year.month.day",
+   "kind": "variant",
+   "prompt": "2023 年是平年，2 月有几天？",
+   "expr": "28",
+   "answer": 28,
+   "input": "numeric",
+   "variantGroup": "g3.year.month.day:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.year.month.day#v2",
+   "nodeId": "g3.year.month.day",
+   "kind": "variant",
+   "prompt": "一场电影 14:30 开始，16:00 结束，一共放映多少分钟？",
+   "expr": "90",
+   "answer": 90,
+   "input": "numeric",
+   "variantGroup": "g3.year.month.day:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.decimal.initial#p1",
+   "nodeId": "g3.decimal.initial",
+   "kind": "practice",
+   "prompt": "0.3 + 0.4 = ?",
+   "expr": "0.3 + 0.4",
+   "answer": 0.7,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.decimal.initial#p2",
+   "nodeId": "g3.decimal.initial",
+   "kind": "practice",
+   "prompt": "1.2 - 0.5 = ?",
+   "expr": "1.2 - 0.5",
+   "answer": 0.7,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.decimal.initial#v1",
+   "nodeId": "g3.decimal.initial",
+   "kind": "variant",
+   "prompt": "0.6 + 0.2 = ?",
+   "expr": "0.6 + 0.2",
+   "answer": 0.8,
+   "input": "numeric",
+   "variantGroup": "g3.decimal.initial:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.decimal.initial#v2",
+   "nodeId": "g3.decimal.initial",
+   "kind": "variant",
+   "prompt": "一支铅笔 0.8 元，一块橡皮 0.5 元，一共多少元？",
+   "expr": "0.8 + 0.5",
+   "answer": 1.3,
+   "input": "numeric",
+   "variantGroup": "g3.decimal.initial:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.stats#p1",
+   "nodeId": "g3.stats",
+   "kind": "practice",
+   "prompt": "统计表：跳绳 12 人，踢毽 8 人，一共多少人？",
+   "expr": "12+8",
+   "answer": 20,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.stats#p2",
+   "nodeId": "g3.stats",
+   "kind": "practice",
+   "prompt": "统计表：男生 18 人，女生 16 人，一共多少人？",
+   "expr": "18+16",
+   "answer": 34,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.stats#v1",
+   "nodeId": "g3.stats",
+   "kind": "variant",
+   "prompt": "统计表：一班 25 人，二班 23 人，两班一共多少人？",
+   "expr": "25+23",
+   "answer": 48,
+   "input": "numeric",
+   "variantGroup": "g3.stats:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.stats#v2",
+   "nodeId": "g3.stats",
+   "kind": "variant",
+   "prompt": "兴趣小组：美术 14 人，音乐 9 人，两个小组一共多少人？",
+   "expr": "14+9",
+   "answer": 23,
+   "input": "numeric",
+   "variantGroup": "g3.stats:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.dir#p1",
+   "nodeId": "g3.dir",
+   "kind": "practice",
+   "prompt": "地图上通常是上北下南，图的上方是（ ）方。填数字：1 北 2 南 3 东 4 西",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.dir#p2",
+   "nodeId": "g3.dir",
+   "kind": "practice",
+   "prompt": "早晨面向太阳，前面是东，后面是（ ）方。填数字：1 南 2 北 3 西 4 东",
+   "expr": "3",
+   "answer": 3,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.dir#v1",
+   "nodeId": "g3.dir",
+   "kind": "variant",
+   "prompt": "与东相对的方向是（ ）方。填数字：1 西 2 南 3 北 4 东",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g3.dir:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.dir#v2",
+   "nodeId": "g3.dir",
+   "kind": "variant",
+   "prompt": "小明面向北，向右转后面向（ ）方。填数字：1 东 2 西 3 南 4 北",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g3.dir:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.combo#p1",
+   "nodeId": "g3.combo",
+   "kind": "practice",
+   "prompt": "3 件上衣和 2 条裤子，一共有几种搭配？",
+   "expr": "3*2",
+   "answer": 6,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.combo#p2",
+   "nodeId": "g3.combo",
+   "kind": "practice",
+   "prompt": "2 种主食和 3 种饮料，各选一种，有几种选法？",
+   "expr": "2*3",
+   "answer": 6,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.combo#v1",
+   "nodeId": "g3.combo",
+   "kind": "variant",
+   "prompt": "4 个男生和 2 个女生各选一人参加比赛，有几种选法？",
+   "expr": "4*2",
+   "answer": 8,
+   "input": "numeric",
+   "variantGroup": "g3.combo:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g3.combo#v2",
+   "nodeId": "g3.combo",
+   "kind": "variant",
+   "prompt": "从家到学校有 2 条路，从学校到公园有 3 条路，从家经学校到公园有几种走法？",
+   "expr": "2*3",
+   "answer": 6,
+   "input": "numeric",
+   "variantGroup": "g3.combo:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.mul.3x2#p1",
+   "nodeId": "g4.mul.3x2",
+   "kind": "practice",
+   "prompt": "234 × 12 = ?",
+   "expr": "234*12",
+   "answer": 2808,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.mul.3x2#p2",
+   "nodeId": "g4.mul.3x2",
+   "kind": "practice",
+   "prompt": "145 × 13 = ?",
+   "expr": "145*13",
+   "answer": 1885,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.mul.3x2#v1",
+   "nodeId": "g4.mul.3x2",
+   "kind": "variant",
+   "prompt": "312 × 21 = ?",
+   "expr": "312*21",
+   "answer": 6552,
+   "input": "numeric",
+   "variantGroup": "g4.mul.3x2:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.mul.3x2#v2",
+   "nodeId": "g4.mul.3x2",
+   "kind": "variant",
+   "prompt": "一台机器每小时生产 128 个零件，12 小时生产多少个？",
+   "expr": "128*12",
+   "answer": 1536,
+   "input": "numeric",
+   "variantGroup": "g4.mul.3x2:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.div.2#p1",
+   "nodeId": "g4.div.2",
+   "kind": "practice",
+   "prompt": "780 ÷ 26 = ?",
+   "expr": "780/26",
+   "answer": 30,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.div.2#p2",
+   "nodeId": "g4.div.2",
+   "kind": "practice",
+   "prompt": "364 ÷ 52 = ?",
+   "expr": "364/52",
+   "answer": 7,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.div.2#v1",
+   "nodeId": "g4.div.2",
+   "kind": "variant",
+   "prompt": "638 ÷ 29 = ?",
+   "expr": "638/29",
+   "answer": 22,
+   "input": "numeric",
+   "variantGroup": "g4.div.2:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.div.2#v2",
+   "nodeId": "g4.div.2",
+   "kind": "variant",
+   "prompt": "学校买 26 元一个的足球，一共花了 780 元，买了多少个？",
+   "expr": "780/26",
+   "answer": 30,
+   "input": "numeric",
+   "variantGroup": "g4.div.2:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.large.num#p1",
+   "nodeId": "g4.large.num",
+   "kind": "practice",
+   "prompt": "1 亿 = ( ) 万",
+   "expr": "10000",
+   "answer": 10000,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.large.num#p2",
+   "nodeId": "g4.large.num",
+   "kind": "practice",
+   "prompt": "10 个一万是（ ）。",
+   "expr": "100000",
+   "answer": 100000,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.large.num#v1",
+   "nodeId": "g4.large.num",
+   "kind": "variant",
+   "prompt": "1 千万 = ( ) 个一百万",
+   "expr": "10",
+   "answer": 10,
+   "input": "numeric",
+   "variantGroup": "g4.large.num:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.large.num#v2",
+   "nodeId": "g4.large.num",
+   "kind": "variant",
+   "prompt": "一个数由 5 个万和 3 个千组成，这个数是（ ）。",
+   "expr": "53000",
+   "answer": 53000,
+   "input": "numeric",
+   "variantGroup": "g4.large.num:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.line#p1",
+   "nodeId": "g4.line",
+   "kind": "practice",
+   "prompt": "平角是多少度？",
+   "expr": "180",
+   "answer": 180,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.line#p2",
+   "nodeId": "g4.line",
+   "kind": "practice",
+   "prompt": "1 周角 = ( ) 度",
+   "expr": "360",
+   "answer": 360,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.line#v1",
+   "nodeId": "g4.line",
+   "kind": "variant",
+   "prompt": "1 平角 = ( ) 个直角",
+   "expr": "2",
+   "answer": 2,
+   "input": "numeric",
+   "variantGroup": "g4.line:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.line#v2",
+   "nodeId": "g4.line",
+   "kind": "variant",
+   "prompt": "钟面上 6 时整，时针和分针成平角，这个角是（ ）度。",
+   "expr": "180",
+   "answer": 180,
+   "input": "numeric",
+   "variantGroup": "g4.line:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.quad#p1",
+   "nodeId": "g4.quad",
+   "kind": "practice",
+   "prompt": "平行四边形有（ ）组对边分别平行。",
+   "expr": "2",
+   "answer": 2,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.quad#p2",
+   "nodeId": "g4.quad",
+   "kind": "practice",
+   "prompt": "梯形只有（ ）组对边平行。",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.quad#v1",
+   "nodeId": "g4.quad",
+   "kind": "variant",
+   "prompt": "正方形是特殊的平行四边形吗？是写 1，不是写 0。",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g4.quad:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.quad#v2",
+   "nodeId": "g4.quad",
+   "kind": "variant",
+   "prompt": "一个平行四边形的一组对边相等，另一组对边（ ）：1 也相等 2 不相等。填数字",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g4.quad:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.par#p1",
+   "nodeId": "g4.par",
+   "kind": "practice",
+   "prompt": "两条直线互相垂直，它们相交成（ ）度角。",
+   "expr": "90",
+   "answer": 90,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.par#p2",
+   "nodeId": "g4.par",
+   "kind": "practice",
+   "prompt": "同一平面内，不相交的两条直线叫做（ ）线。填数字：1 平行 2 垂直 3 相交",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.par#v1",
+   "nodeId": "g4.par",
+   "kind": "variant",
+   "prompt": "长方形相邻的两条边互相（ ）：1 平行 2 垂直。填数字",
+   "expr": "2",
+   "answer": 2,
+   "input": "numeric",
+   "variantGroup": "g4.par:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.par#v2",
+   "nodeId": "g4.par",
+   "kind": "variant",
+   "prompt": "同一平面内，两条直线的位置关系有相交和（ ）两种。填数字：1 平行 2 垂直 3 重合",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g4.par:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.calc.law#p1",
+   "nodeId": "g4.calc.law",
+   "kind": "practice",
+   "prompt": "25 × 4 × 8 = ?",
+   "expr": "25*4*8",
+   "answer": 800,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.calc.law#p2",
+   "nodeId": "g4.calc.law",
+   "kind": "practice",
+   "prompt": "125 × 8 + 25 = ?",
+   "expr": "125*8+25",
+   "answer": 1025,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.calc.law#v1",
+   "nodeId": "g4.calc.law",
+   "kind": "variant",
+   "prompt": "25 × 32 = ?",
+   "expr": "25*32",
+   "answer": 800,
+   "input": "numeric",
+   "variantGroup": "g4.calc.law:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.calc.law#v2",
+   "nodeId": "g4.calc.law",
+   "kind": "variant",
+   "prompt": "简算：36 + 47 + 64 = ?",
+   "expr": "36+47+64",
+   "answer": 147,
+   "input": "numeric",
+   "variantGroup": "g4.calc.law:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.decimal.meaning#p1",
+   "nodeId": "g4.decimal.meaning",
+   "kind": "practice",
+   "prompt": "0.25 里面有（ ）个 0.01。",
+   "expr": "25",
+   "answer": 25,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.decimal.meaning#p2",
+   "nodeId": "g4.decimal.meaning",
+   "kind": "practice",
+   "prompt": "0.3 里面有（ ）个 0.1。",
+   "expr": "3",
+   "answer": 3,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.decimal.meaning#v1",
+   "nodeId": "g4.decimal.meaning",
+   "kind": "variant",
+   "prompt": "0.7 和 0.70 相比：相等写 1，0.7 大写 2，0.70 大写 3。",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g4.decimal.meaning:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.decimal.meaning#v2",
+   "nodeId": "g4.decimal.meaning",
+   "kind": "variant",
+   "prompt": "把 3.5 改写成两位小数是 3.50，大小变了吗？变了写 0，没变写 1。",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": "g4.decimal.meaning:v",
+   "transfer": true,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.stat#p1",
+   "nodeId": "g4.stat",
+   "kind": "practice",
+   "prompt": "条形统计图中，直条越长表示数量越（ ）：1 多 2 少。填数字",
+   "expr": "1",
+   "answer": 1,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.stat#p2",
+   "nodeId": "g4.stat",
+   "kind": "practice",
+   "prompt": "统计图里一格表示 2 本书，3 格表示（ ）本。",
+   "expr": "2*3",
+   "answer": 6,
+   "input": "numeric",
+   "variantGroup": null,
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.stat#v1",
+   "nodeId": "g4.stat",
+   "kind": "variant",
+   "prompt": "一格表示 5 人，4 格表示（ ）人。",
+   "expr": "5*4",
+   "answer": 20,
+   "input": "numeric",
+   "variantGroup": "g4.stat:v",
+   "transfer": false,
+   "applied": false,
+   "distractors": [],
+   "steps": 1
+  },
+  {
+   "id": "g4.stat#v2",
+   "nodeId": "g4.stat",
+   "kind": "variant",
+   "prompt": "条形统计图里，跳绳 12 人、踢毽 8 人，跳绳比踢毽多（ ）人。",
+   "expr": "12-8",
+   "answer": 4,
+   "input": "numeric",
+   "variantGroup": "g4.stat:v",
+   "transfer": true,
+   "applied": true,
+   "distractors": [],
+   "steps": 1
+  }
+ ],
+ "authoring": {
+  "l1": [
+   {
+    "id": "l1.1",
+    "nodeId": "g2.addsub.1000",
+    "prompt": "48 + 27 = ?\n小军的解答：48 + 27 = 65",
+    "options": [
+     "十位相加时漏加了进位的 1",
+     "个位加错了",
+     "把 48 抄成了 84"
+    ],
+    "correctIndex": 0
+   },
+   {
+    "id": "l1.2",
+    "nodeId": "g2.addsub.1000",
+    "prompt": "小红有 20 元，买 5 元一本的本子 3 本。还剩多少元？\n小红的解答：20 - 5 = 15（元）",
+    "options": [
+     "把 20 元看成了 5 元",
+     "只减了 1 本的钱，忘了乘 3",
+     "加法和减法弄反了"
+    ],
+    "correctIndex": 1
+   },
+   {
+    "id": "l1.3",
+    "nodeId": "g3.shape.rect",
+    "prompt": "长方形长 8 米、宽 4 米，周长是多少米？\n小明的解答：8 × 4 = 32（米）",
+    "options": [
+     "把周长当成面积算了",
+     "忘记写单位",
+     "长和宽看反了"
+    ],
+    "correctIndex": 0
+   },
+   {
+    "id": "l1.4",
+    "nodeId": "g3.area",
+    "prompt": "长 8 厘米、宽 6 厘米的长方形，面积是多少平方厘米？\n小红的解答：(8 + 6) × 2 = 28（平方厘米）",
+    "options": [
+     "算的是周长，不是面积",
+     "乘法算错了",
+     "单位写错了"
+    ],
+    "correctIndex": 0
+   }
+  ],
+  "l2": {
+   "situations": [
+    {
+     "id": "sit.pen",
+     "text": "文具店：钢笔 12 元一支，笔记本 5 元一本。"
+    },
+    {
+     "id": "sit.rope",
+     "text": "一根彩带长 48 米，平均剪成 6 段。"
+    },
+    {
+     "id": "sit.people",
+     "text": "三（1）班有男生 22 人，女生 18 人，平均分成 5 组。"
+    }
+   ],
+   "quantityCards": [
+    {
+     "id": "qc.pen",
+     "text": "钢笔单价 12 元",
+     "var": "a",
+     "value": 12
+    },
+    {
+     "id": "qc.pen2",
+     "text": "钢笔单价 15 元",
+     "var": "a",
+     "value": 15
+    },
+    {
+     "id": "qc.note",
+     "text": "笔记本单价 5 元",
+     "var": "b",
+     "value": 5
+    },
+    {
+     "id": "qc.count3",
+     "text": "买 3 支钢笔",
+     "var": "c",
+     "value": 3
+    },
+    {
+     "id": "qc.rope",
+     "text": "彩带长 48 米",
+     "var": "r",
+     "value": 48
+    },
+    {
+     "id": "qc.parts",
+     "text": "平均剪成 6 段",
+     "var": "n",
+     "value": 6
+    },
+    {
+     "id": "qc.boys",
+     "text": "男生 22 人",
+     "var": "m",
+     "value": 22
+    },
+    {
+     "id": "qc.girls",
+     "text": "女生 18 人",
+     "var": "w",
+     "value": 18
+    },
+    {
+     "id": "qc.groups",
+     "text": "平均分成 5 组",
+     "var": "g",
+     "value": 5
+    },
+    {
+     "id": "qc.three",
+     "text": "一共 3 个人",
+     "var": "s",
+     "value": 3
+    }
+   ],
+   "questionCards": [
+    {
+     "id": "qq.pen3",
+     "text": "买 3 支钢笔一共多少元？",
+     "uses": [
+      "a",
+      "c"
+     ],
+     "expr": "a*c",
+     "steps": 1
+    },
+    {
+     "id": "qq.pen.set",
+     "text": "买 3 支钢笔和 2 本笔记本，一共多少元？",
+     "uses": [
+      "a",
+      "b",
+      "c"
+     ],
+     "expr": "a*c+b*2",
+     "steps": 2
+    },
+    {
+     "id": "qq.rope.seg",
+     "text": "每段彩带长多少米？",
+     "uses": [
+      "r",
+      "n"
+     ],
+     "expr": "r/n",
+     "steps": 1
+    },
+    {
+     "id": "qq.groups",
+     "text": "平均每组多少人？",
+     "uses": [
+      "m",
+      "w",
+      "g"
+     ],
+     "expr": "(m+w)/g",
+     "steps": 2
+    },
+    {
+     "id": "qq.simple",
+     "text": "3 个人一共有几只手？",
+     "uses": [
+      "s"
+     ],
+     "expr": "s*2",
+     "steps": 1
+    },
+    {
+     "id": "qq.neg",
+     "text": "钢笔比笔记本贵多少元？",
+     "uses": [
+      "a",
+      "b"
+     ],
+     "expr": "b-a",
+     "steps": 1
+    }
+   ]
+  }
+ },
+ "placement": {
+  "gates": {
+   "二下": "g2.mul.table#p1",
+   "三上": "g3.mul.2x1#p1",
+   "三下": "g3.div.1#p1",
+   "四上": "g4.mul.3x2#p1"
+  },
+  "samples": {
+   "二下": [
+    "g2.mul.table#p1",
+    "g2.mul.table#p2",
+    "g2.div.table#p1",
+    "g2.div.table#p2",
+    "g2.addsub.1000#p1",
+    "g2.addsub.1000#p2",
+    "g2.unit.length#p1",
+    "g2.unit.length#p2"
+   ],
+   "三上": [
+    "g3.mul.2x1#p1",
+    "g3.mul.2x1#p2",
+    "g3.mul.3x1#p1",
+    "g3.mul.3x1#p2",
+    "g3.addsub.10000#p1",
+    "g3.addsub.10000#p2",
+    "g3.time#p1",
+    "g3.time#p2"
+   ],
+   "三下": [
+    "g3.div.1#p1",
+    "g3.div.1#p2",
+    "g3.mul.2x2#p1",
+    "g3.mul.2x2#p2",
+    "g3.area#p1",
+    "g3.area#p2",
+    "g3.year.month.day#p1",
+    "g3.year.month.day#p2"
+   ],
+   "四上": [
+    "g4.mul.3x2#p1",
+    "g4.mul.3x2#p2",
+    "g4.div.2#p1",
+    "g4.div.2#p2",
+    "g4.large.num#p1",
+    "g4.large.num#p2",
+    "g4.line#p1",
+    "g4.line#p2"
+   ]
+  }
+ }
+}

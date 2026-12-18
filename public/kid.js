@@ -89,11 +89,88 @@ function dispatch(action) {
 // ---------- 画面 ----------
 function render() {
   app.replaceChildren();
-  if (!screen || state.status === "idle") return renderWelcome();
+  if (!screen) {
+    const rebuilt = rebuildScreen();
+    if (rebuilt) { screen = rebuilt; persist(); }
+  }
+  if (state.phase === "idle" || state.status === "idle") {
+    if (state.phase === "lesson_ready" || (screen && screen.kind === "lesson_ready")) return renderLessonReady();
+    return renderWelcome();
+  }
+  if (!screen) return renderWelcome();
+  if (screen.kind === "placement_question") return renderPlacementQuestion();
+  if (screen.kind === "placement_feedback") return renderPlacementFeedback();
+  if (screen.kind === "placement_done") return renderPlacementDone();
+  if (screen.kind === "lesson_ready") return renderLessonReady();
   if (screen.kind === "question") return renderQuestion();
   if (screen.kind === "feedback") return renderFeedback();
   if (screen.kind === "done") return renderDone();
   renderWelcome();
+}
+
+// 刷新后没有屏幕描述时，从状态还原一个能接着演的屏（不还原题面细节的场合，回退到可重开的欢迎屏）。
+function rebuildScreen() {
+  if (state.phase === "placement_done" && state.placement) {
+    const p = state.placement;
+    const titles = p.frontier.map((id) => (content.nodes.find((n) => n.id === id) || {}).title || id);
+    return {
+      kind: "placement_done", title: "地图开了！",
+      summary: { band: p.probeBandName, mastered: p.mastered.length, pending: p.pending.length, untouched: content.nodes.length - p.mastered.length - p.pending.length, frontier: titles },
+      action: { type: "begin_learning", label: "开始今天的学习" },
+    };
+  }
+  if (state.phase === "lesson" && state.session) {
+    const n = content.nodes.find((x) => x.id === state.session.targetNodeId) || {};
+    return { kind: "lesson_ready", nodeId: state.session.targetNodeId, nodeTitle: n.title || "", action: { type: "begin_lesson", label: "开始" } };
+  }
+  return null;
+}
+
+function renderPlacementQuestion() {
+  setBubble("军师，先探探路，一块一块把地图点亮。");
+  const display = input === "" ? "?" : input;
+  const pad = h("div", { class: "pad" },
+    ...["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => h("button", { class: "key", onclick: () => press(d) }, d)),
+    h("button", { class: "key ghost", onclick: () => { input = ""; render(); } }, "清空"),
+    h("button", { class: "key", onclick: () => press("0") }, "0"),
+    h("button", { class: "key ghost", onclick: () => { input = input.slice(0, -1); render(); } }, "退一格"),
+  );
+  app.append(
+    h("div", { class: "sub" }, `探路 · 第 ${screen.progress?.asked ?? 1} 块`),
+    h("div", { class: "prompt" }, screen.prompt),
+    h("div", { class: "display" }, display),
+    pad,
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => submit() }, "就这个")),
+  );
+}
+
+function renderPlacementFeedback() {
+  setBubble(screen.title === "这块图亮了" ? "这块亮了！" : "这块先记下，回头再来开。");
+  app.append(
+    h("h1", { class: "title" }, screen.title),
+    h("div", { class: "prompt small" }, screen.prompt),
+    h("p", { class: "sub" }, screen.detail || ""),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "continue" }) }, screen.action?.label || "继续探路")),
+  );
+}
+
+function renderPlacementDone() {
+  setBubble("地图开了！军师请看，这是你今天能走的路。");
+  const s = screen.summary || {};
+  app.append(
+    h("h1", { class: "title" }, screen.title || "地图开了！"),
+    h("p", { class: "sub" }, `已点亮 ${s.mastered ?? 0} 块 · 待确认 ${s.pending ?? 0} 块 · 还没开 ${s.untouched ?? 0} 块`),
+    h("p", { class: "sub" }, `现在能学：${(s.frontier || []).slice(0, 3).join("、")}${(s.frontier || []).length > 3 ? " 等" : ""}`),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "begin_learning" }) }, screen.action?.label || "开始今天的学习")),
+  );
+}
+
+function renderLessonReady() {
+  setBubble("下一关在等你，军师。");
+  app.append(
+    h("h1", { class: "title" }, `下一关：${screen.nodeTitle || ""}`),
+    h("p", { class: "sub" }, "这一关的教具与闯关，在下一张工单里接上。"),
+  );
 }
 
 function setBubble(text) { bubble.textContent = text; }
@@ -153,7 +230,7 @@ function renderDone() {
 }
 
 window.addEventListener("keydown", (e) => {
-  if (!screen || screen.kind !== "question") return;
+  if (!screen || (screen.kind !== "question" && screen.kind !== "placement_question")) return;
   if (/^[0-9]$/.test(e.key)) press(e.key);
   else if (e.key === "Backspace") { input = input.slice(0, -1); render(); }
   else if (e.key === "Enter") submit();
@@ -174,6 +251,7 @@ async function boot() {
     state = remote || createInitialState();
     screen = null;
   }
+  if (state.phase === "placement" && !screen) { state = createInitialState(); screen = null; }
   setInterval(() => { outbox.flush().catch(() => {}); }, 15000);
   window.addEventListener("online", () => { outbox.flush().catch(() => {}); });
   render();

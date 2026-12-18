@@ -41,8 +41,8 @@ function showLogin() {
 }
 
 async function load() {
-  const [sum, ev] = await Promise.all([api("/api/dev/summary"), api("/api/dev/events")]);
-  render(sum, ev.events);
+  const [sum, ev, content] = await Promise.all([api("/api/dev/summary"), api("/api/dev/events"), api("/api/dev/content")]);
+  render(sum, ev.events, content);
 }
 
 function todayLine(sessions) {
@@ -54,7 +54,7 @@ function todayLine(sessions) {
   return `今日摘要：${pad2(now.getMonth() + 1)}-${pad2(now.getDate())} · ${todays.length} 节 · ${fmtDur(ms)} · 答 ${ans} 题 · 对 ${cor} 题`;
 }
 
-function render(sum, events) {
+function render(sum, events, content) {
   app.replaceChildren();
   msg.textContent = "登录成功。";
   app.append(
@@ -78,6 +78,24 @@ function render(sum, events) {
   const recent = [...events].slice(-25).reverse();
   app.append(h("h1", { class: "title", style: "text-align:left;font-size:16px;margin-top:14px" }, "最近事件"),
     h("div", { class: "mono" }, ...recent.map((e) => h("div", {}, `${fmtTime(e.at)}  ${e.type}  ${e.itemId || ""}${e.type === "answer" ? (e.correct ? "  ✓" : "  ✗") + "  " + e.rtMs + "ms" : ""}`))));
+
+  if (content && content.nodes) {
+    const itemCount = new Map();
+    for (const it of content.items || []) itemCount.set(it.nodeId, (itemCount.get(it.nodeId) || 0) + 1);
+    const titles = new Map(content.nodes.map((n) => [n.id, n.title]));
+    const pre = new Map();
+    for (const e of content.edges || []) { if (!pre.has(e.to)) pre.set(e.to, []); pre.get(e.to).push(titles.get(e.from) || e.from); }
+    app.append(
+      h("h1", { class: "title", style: "text-align:left;font-size:16px;margin-top:14px" }, "内容表（地图）"),
+      h("div", {}, h("span", { class: "badge" }, `节点 ${content.nodes.length}`), h("span", { class: "badge" }, `依赖边 ${(content.edges || []).length}`), h("span", { class: "badge" }, `指纹 ${(content.fingerprints || []).length}`), h("span", { class: "badge" }, `题 ${(content.items || []).length}`)),
+      h("table", {},
+        h("thead", {}, h("tr", {}, ...["节点", "年级带", "前置", "题数"].map((t) => h("th", {}, t)))),
+        h("tbody", {}, ...content.nodes.map((n) => h("tr", {},
+          h("td", {}, n.title), h("td", {}, n.band), h("td", {}, (pre.get(n.id) || ["—"]).join("、")), h("td", {}, String(itemCount.get(n.id) || 0)),
+        ))),
+      ),
+    );
+  }
 
   const file = h("input", { type: "file", accept: "application/json", class: "hidden" });
   file.addEventListener("change", async () => {

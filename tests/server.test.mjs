@@ -5,8 +5,15 @@ import os from "node:os";
 import path from "node:path";
 import { startServer, isAllowedAddress, summarize } from "../src/server.mjs";
 
+const SEED = JSON.parse(fs.readFileSync(new URL("../content/seed.json", import.meta.url), "utf8"));
+
+// 老用例用种子内容（3 题、无开图关）；默认地图内容另有用例。
 async function boot(pin = "135790") {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "xjs-srv-"));
+  return startServer({ dataDir, port: 0, pin, content: structuredClone(SEED) });
+}
+async function bootMap(pin = "135790") {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "xjs-map-"));
   return startServer({ dataDir, port: 0, pin });
 }
 async function login(url, pin) {
@@ -127,5 +134,20 @@ test("整链：脚本孩子用引擎答一题 → HTTP 落盘 → 开发端摘�
     const st = await (await fetch(srv.url + "/api/kid/state")).json();
     assert.equal(st.status, "done");
     assert.equal(st.totals.answered, 1);
+  } finally { await srv.close(); }
+});
+
+test("默认加载地图内容：30 节点 120 题；开发端内容表需登录", async () => {
+  const srv = await bootMap("135790");
+  try {
+    const content = await (await fetch(srv.url + "/api/content")).json();
+    assert.equal(content.schema, "content/2");
+    assert.equal(content.nodes.length, 30);
+    assert.equal(content.items.length, 120);
+    assert.equal((await fetch(srv.url + "/api/dev/content")).status, 401);
+    const { cookie } = await login(srv.url, "135790");
+    const r = await fetch(srv.url + "/api/dev/content", { headers: { Cookie: cookie } });
+    assert.equal(r.status, 200);
+    assert.equal((await r.json()).nodes.length, 30);
   } finally { await srv.close(); }
 });

@@ -5,6 +5,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { createFileStore } from "./store/file.mjs";
+import { lintContent } from "./content-lint.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -105,7 +106,11 @@ export async function startServer(opts = {}) {
   let content = opts.content;
   if (!content) {
     if (fs.existsSync(contentPath)) content = JSON.parse(fs.readFileSync(contentPath, "utf8"));
-    else { content = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "seed.json"), "utf8")); fs.writeFileSync(contentPath, JSON.stringify(content), "utf8"); }
+    else { content = JSON.parse(fs.readFileSync(path.join(ROOT, "content", "map.json"), "utf8")); fs.writeFileSync(contentPath, JSON.stringify(content), "utf8"); }
+  }
+  if (content.schema === "content/2") {
+    const lint = lintContent(content);
+    if (!lint.ok) throw new Error("content_lint_failed: " + lint.errors.slice(0, 5).map((e) => e.code + ":" + e.detail).join("; "));
   }
 
   // 开发端口令：首次启动生成 6 位数字，写进数据目录并打印
@@ -151,6 +156,7 @@ export async function startServer(opts = {}) {
         if (!isDev) return json(res, 401, { error: "unauthorized" });
         if (p === "/api/dev/events" && method === "GET") return json(res, 200, { events: await store.allEvents() });
         if (p === "/api/dev/summary" && method === "GET") return json(res, 200, summarize(await store.allEvents()));
+        if (p === "/api/dev/content" && method === "GET") return json(res, 200, content);
         if (p === "/api/dev/export" && method === "GET") return json(res, 200, await store.exportPack());
         if (p === "/api/dev/import" && method === "POST") {
           const pack = await readJson(req);
