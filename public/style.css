@@ -121,3 +121,21 @@ th { color: var(--muted); font-weight: 500; }
 .build-item { padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 700; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--muted); }
 .build-item.afford { background: var(--soft); color: var(--ink); box-shadow: 2px 2px 0 var(--line); cursor: pointer; }
 .build-item.owned { background: var(--gold); color: var(--ink); opacity: .9; }
+.teach-read { font-size: 14px; line-height: 1.6; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; margin: 8px 0; }
+.teach-read b { color: var(--gold-deep); }
+.visual-box { border: 2.5px solid var(--line); border-radius: 16px; background: #fff; padding: 12px; margin: 10px 0; box-shadow: 3px 3px 0 var(--gold); }
+.svg-box svg { width: 100%; height: auto; display: block; }
+.v-sum { display: flex; flex-direction: column; align-items: center; font-family: ui-monospace, Consolas, monospace; padding: 10px 12px; }
+.v-carry { height: 20px; font-size: 13px; color: var(--gold-deep); font-family: inherit; }
+.v-row { position: relative; min-width: 180px; text-align: right; font-size: 34px; font-weight: 800; letter-spacing: 8px; line-height: 1.2; }
+.v-op { position: absolute; left: 0; letter-spacing: 0; }
+.v-line { min-width: 180px; height: 3px; background: var(--line); margin: 4px 0; border-radius: 2px; }
+.v-result { color: var(--gold-deep); }
+.v-caption { margin-top: 6px; font-size: 13px; color: var(--muted); font-family: inherit; letter-spacing: 0; }
+.teach-example { text-align: center; font-size: 30px; font-weight: 800; padding: 18px 10px; }
+.teach-step { border: 2px solid #eadfce; border-radius: 14px; background: var(--soft); padding: 10px 12px; margin: 10px 0; }
+.step-dots { display: flex; gap: 6px; margin-bottom: 6px; }
+.step-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); background: #fff; }
+.step-dot.on { background: var(--gold); }
+.step-count { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.step-text { font-size: 17px; font-weight: 700; line-height: 1.6; }

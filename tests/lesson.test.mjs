@@ -319,3 +319,31 @@ test("旧题热身：已有亮过的块时，进新的一块先做旧题热身�
   const warmAns = doneWarm.events.find((e) => e.type === "answer");
   assert.equal(warmAns.mode, "warmup");
 });
+
+test("教具分步演示：起点块有竖式 visual 与 3 步过程，teach_next 逐步推进，走完才提示开始练", () => {
+  const h = harness();
+  const t = enterLesson(h);
+  assert.equal(t.screen.visual.kind, "vertical");
+  assert.equal(t.screen.visual.a, "24");
+  assert.equal(t.screen.visual.op, "×");
+  assert.equal(t.screen.visual.b, "3");
+  assert.equal(t.screen.visual.result, "72");
+  assert.equal(t.screen.stepTotal, 3);
+  assert.equal(t.screen.stepIndex, 0);
+  assert.match(t.screen.step.text, /个位：4 × 3 = 12/);
+  assert.equal(t.screen.action.type, "teach_next");
+  assert.equal(t.screen.action.label, "下一步");
+
+  const s1 = h.go({ type: "teach_next" });
+  assert.equal(s1.screen.stepIndex, 1);
+  assert.match(s1.screen.step.text, /进位的 1/);
+  assert.equal(s1.screen.action.type, "teach_next");
+
+  const s2 = h.go({ type: "teach_next" });
+  assert.equal(s2.screen.stepIndex, 2);
+  assert.match(s2.screen.step.text, /24 × 3 = 72/);
+  assert.equal(s2.screen.action.type, "teach_done");
+  assert.equal(s2.screen.action.label, "看懂了，开始练");
+  const p = h.go({ type: "teach_done" });
+  assert.equal(p.screen.kind, "lesson_practice");
+});

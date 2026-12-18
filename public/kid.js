@@ -471,19 +471,61 @@ function renderLessonWarmup() {
   );
 }
 
+function renderTeachVisual(visual, stepIndex) {
+  const v = visual || { kind: "generic" };
+  if (v.kind === "vertical") {
+    const atEnd = stepIndex >= (v.resultStep ?? 2);
+    return h("div", { class: "visual-box v-sum" },
+      h("div", { class: "v-carry" }, v.carries && v.carries.length ? `进位：${v.carries.join("、")}` : ""),
+      h("div", { class: "v-row" }, v.a),
+      h("div", { class: "v-row" }, h("span", { class: "v-op" }, v.op || "×"), v.b),
+      h("div", { class: "v-line" }),
+      h("div", { class: "v-row v-result" }, atEnd ? v.result : "?"),
+      h("div", { class: "v-caption" }, v.title || "竖式"),
+    );
+  }
+  if (v.kind === "rect_perimeter") {
+    const svg = `<svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg">
+      <rect x="45" y="45" width="200" height="100" rx="4" fill="#fff3dd" stroke="#3a2c22" stroke-width="4"/>
+      <text x="145" y="32" text-anchor="middle" font-size="17" font-weight="700" fill="#3a2c22">长 ${v.w} 厘米</text>
+      <text x="262" y="100" text-anchor="middle" font-size="17" font-weight="700" fill="#3a2c22">宽 ${v.h} 厘米</text>
+      <text x="145" y="102" text-anchor="middle" font-size="15" fill="#8a7a6a">绕边走一圈 = 周长</text>
+      <text x="145" y="178" text-anchor="middle" font-size="16" font-weight="700" fill="#d97c06">周长 =（长 + 宽）× 2</text>
+    </svg>`;
+    return h("div", { class: "visual-box svg-box", innerHTML: svg });
+  }
+  if (v.kind === "fraction_bar") {
+    const parts = v.parts || 8, filled = v.filled || 3;
+    let rects = "";
+    const cellW = 300 / parts;
+    for (let i = 0; i < parts; i++) {
+      rects += `<rect x="${10 + i * cellW}" y="18" width="${cellW}" height="44" fill="${i < filled ? "#f5a524" : "#fff"}" stroke="#3a2c22" stroke-width="2.5"/>`;
+    }
+    const svg = `<svg viewBox="0 0 320 92" xmlns="http://www.w3.org/2000/svg">${rects}
+      <text x="160" y="84" text-anchor="middle" font-size="16" font-weight="700" fill="#3a2c22">平均分成 ${parts} 份，涂了 ${filled} 份 = ${filled}/${parts}</text></svg>`;
+    return h("div", { class: "visual-box svg-box", innerHTML: svg });
+  }
+  return h("div", { class: "visual-box teach-example" }, v.example || "");
+}
+
 function renderLessonTeach() {
   setBubble(BUBBLE.teach);
   const c = screen.card || {};
+  const total = screen.stepTotal || (screen.visual && screen.visual.steps ? screen.visual.steps.length : 1);
+  const idx = (screen.stepIndex || 0) + 1;
+  const dots = [];
+  for (let i = 0; i < total; i++) dots.push(h("span", { class: "step-dot" + (i < idx ? " on" : "") }));
   app.append(
     h("div", { class: "sub" }, beatLine(screen.beat)),
-    h("h1", { class: "title" }, `${screen.title || "先看一个例子"}：${screen.nodeTitle}`),
-    h("div", { class: "teach-box" },
-      h("div", { class: "teach-row" }, h("b", {}, "是什么"), h("span", {}, c.definition || "")),
-      h("div", { class: "teach-row" }, h("b", {}, "怎么做"), h("span", {}, c.skill || "")),
-      h("div", { class: "teach-row example" }, h("b", {}, "例子"), h("span", {}, c.example || "")),
-      h("div", { class: "teach-row" }, h("b", {}, "注意"), h("span", {}, c.boundaryCase || "")),
+    h("h1", { class: "title" }, `${screen.title || "跟着一步一步看"}：${screen.nodeTitle}`),
+    h("div", { class: "teach-read" }, h("b", {}, "是什么  "), c.definition || ""),
+    renderTeachVisual(screen.visual, screen.stepIndex || 0),
+    h("div", { class: "teach-step" },
+      h("div", { class: "step-dots" }, ...dots),
+      h("div", { class: "step-count" }, `第 ${idx} / ${total} 步`),
+      h("div", { class: "step-text" }, (screen.step && screen.step.text) || ""),
     ),
-    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "teach_done" }) }, screen.action.label)),
+    h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: screen.action.type }) }, screen.action.label)),
     h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
   );
 }

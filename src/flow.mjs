@@ -153,22 +153,42 @@ function addBookEntry(s, content, entry, ev, now, newId) {
   return rec;
 }
 
+function teachStepsOf(node) {
+  const tv = node?.teach;
+  if (tv && Array.isArray(tv.steps) && tv.steps.length) return tv.steps;
+  return [
+    { text: `看定义：${node?.card?.definition || ""}` },
+    { text: `关键做法：${node?.card?.skill || ""}` },
+    { text: `看例子：${node?.card?.example || ""}` },
+    { text: `注意：${node?.card?.boundaryCase || ""}` },
+  ];
+}
+
 function teachScreen(s, content) {
   const l = s.lesson;
   const node = nodeById(content, l.nodeId);
   const mode = l.teachMode || "first";
+  const steps = teachStepsOf(node);
+  const maxStep = steps.length - 1;
+  const stepIndex = Math.max(0, Math.min(maxStep, Number(l.teachStep) || 0));
+  l.teachStep = stepIndex;
+  const atEnd = stepIndex >= maxStep;
   s.current = { kind: "lesson_teach", nodeId: l.nodeId };
   return {
     kind: "lesson_teach", nodeId: l.nodeId, nodeTitle: node?.title || l.nodeId,
     beat: beatOf("teach"), mode,
-    title: mode === "reteach" ? "换个说法再看一遍" : "先看一个例子",
+    title: mode === "reteach" ? "换个说法再看一遍" : "跟着一步一步看",
     card: {
       definition: node?.card?.definition || "",
       skill: node?.card?.skill || "",
       example: node?.card?.example || "",
       boundaryCase: node?.card?.boundaryCase || "",
     },
-    action: { type: "teach_done", label: mode === "reteach" ? "看懂了，再练一次" : "看懂了，开始练" },
+    visual: node?.teach || { kind: "generic", example: node?.card?.example || "" },
+    step: steps[stepIndex], stepIndex, stepTotal: steps.length,
+    action: atEnd
+      ? { type: "teach_done", label: mode === "reteach" ? "看懂了，再练一次" : "看懂了，开始练" }
+      : { type: "teach_next", label: "下一步" },
   };
 }
 
@@ -285,7 +305,7 @@ function startLesson(s, content, nodeId, now, ev, newId) {
     warmupItems, warmupPos: 0, currentItemId: null, presentedAt: now,
     practiceQueue: [], practicePos: 0, attempts: {}, correct: {}, mistakes: [],
     explainAttempts: 0, explainCorrect: false, explainPresentedAt: null, hints: [],
-    skippedExplain: false, authoringValid: false, authoringAttempts: 0,
+    skippedExplain: false, authoringValid: false, authoringAttempts: 0, teachStep: 0,
   };
   s.session = { ...s.session, kind: "lesson", targetNodeId: nodeId, lessonStartedAt: now };
   ev.push(newEvent(newId, "lesson_open", now, { sessionId: s.session.id, nodeId }));
@@ -300,6 +320,7 @@ function advanceWarmup(s, content, now, ev, newId) {
   l.currentItemId = null;
   if (l.warmupPos < l.warmupItems.length) return presentWarmup(s, content, now, ev, newId);
   l.step = "teach";
+  l.teachStep = 0;
   return teachScreen(s, content);
 }
 
@@ -1081,6 +1102,13 @@ export function stepFull({ content, state, action, now, newId }) {
       return { state: s, events: ev, screen: presentPractice(s, content, now, ev, newId) };
     }
 
+    case "teach_next": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "teach") throw new Error("invalid_action");
+      const steps = teachStepsOf(nodeById(content, s.lesson.nodeId));
+      s.lesson.teachStep = Math.min(steps.length - 1, (Number(s.lesson.teachStep) || 0) + 1);
+      return { state: s, events: ev, screen: teachScreen(s, content) };
+    }
+
     case "teach_done": {
       if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "teach") throw new Error("invalid_action");
       const retry = s.lesson.teachMode === "reteach";
@@ -1187,6 +1215,7 @@ export function stepFull({ content, state, action, now, newId }) {
       s.lesson.step = "teach";
       s.lesson.teachMode = "reteach";
       s.lesson.currentItemId = null;
+      s.lesson.teachStep = 0;
       return { state: s, events: ev, screen: teachScreen(s, content) };
     }
 

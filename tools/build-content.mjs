@@ -154,6 +154,60 @@ const authoring = {
   },
 };
 
+// 教具：分步演示 + 竖式/图示（三上重点节点手工写；其余节点按卡片生成步骤）
+const TEACH = {
+  "g3.mul.2x1": { kind: "vertical", title: "竖式计算 24 × 3", a: "24", op: "×", b: "3", result: "72", carries: ["1"], resultStep: 2, steps: [
+    { text: "先算个位：4 × 3 = 12。个位写 2，向十位进 1。" },
+    { text: "再算十位：2 × 3 = 6，加上进位的 1，6 + 1 = 7。" },
+    { text: "合起来：24 × 3 = 72。" },
+  ]},
+  "g3.mul.3x1": { kind: "vertical", title: "竖式计算 128 × 4", a: "128", op: "×", b: "4", result: "512", carries: ["3", "1"], resultStep: 3, steps: [
+    { text: "个位：8 × 4 = 32，写 2 进 3。" },
+    { text: "十位：2 × 4 = 8，加进位 3 得 11，写 1 进 1。" },
+    { text: "百位：1 × 4 = 4，加进位 1 得 5。" },
+    { text: "合起来：128 × 4 = 512。" },
+  ]},
+  "g3.addsub.10000": { kind: "vertical", title: "竖式计算 345 + 287", a: "345", op: "+", b: "287", result: "632", carries: ["1", "1"], resultStep: 3, steps: [
+    { text: "个位：5 + 7 = 12，写 2 进 1。" },
+    { text: "十位：4 + 8 + 1 = 13，写 3 进 1。" },
+    { text: "百位：3 + 2 + 1 = 6。" },
+    { text: "合起来：345 + 287 = 632。" },
+  ]},
+  "g3.shape.rect": { kind: "rect_perimeter", w: 8, h: 5, steps: [
+    { text: "周长就是绕长方形走一圈的长度：四条边加起来。" },
+    { text: "先算一长一宽：8 + 5 = 13（厘米）。" },
+    { text: "长方形有两组「长 + 宽」，所以 13 × 2 = 26（厘米）。" },
+  ]},
+  "g3.frac.initial": { kind: "fraction_bar", parts: 8, filled: 3, steps: [
+    { text: "把整条平均分成 8 份，每份是 1/8。" },
+    { text: "涂色的有 3 份，就是 3 个 1/8，写作 3/8。" },
+    { text: "分母 8 表示平均分成几份，分子 3 表示取了几份。" },
+  ]},
+  "g3.bei": { kind: "generic", example: "6 × 4 = 24", steps: [
+    { text: "先找标准量：「6 的 4 倍」里，6 是标准量。" },
+    { text: "求一个数的几倍，用乘法：6 × 4 = 24。" },
+    { text: "反过来，求 24 是 6 的几倍，用除法：24 ÷ 6 = 4。" },
+  ]},
+  "g3.time": { kind: "generic", example: "1 时 = 60 分", steps: [
+    { text: "记住进率：1 时 = 60 分，1 分 = 60 秒。" },
+    { text: "2 时就是 2 个 60 分：2 × 60 = 120 分。" },
+    { text: "经过时间 = 结束时刻 − 开始时刻。" },
+  ]},
+  "g3.measure": { kind: "generic", example: "1 千米 = 1000 米", steps: [
+    { text: "长度进率：1 千米 = 1000 米，1 米 = 10 分米，1 分米 = 10 厘米，1 厘米 = 10 毫米。" },
+    { text: "3 千米就是 3 个 1000 米：3 × 1000 = 3000 米。" },
+    { text: "质量进率：1 吨 = 1000 千克。" },
+  ]},
+};
+for (const n of nodes) {
+  n.teach = TEACH[n.id] || { kind: "generic", example: n.card.example, steps: [
+    { text: `看定义：${n.card.definition}` },
+    { text: `关键做法：${n.card.skill}` },
+    { text: `看例子：${n.card.example}` },
+    { text: `注意：${n.card.boundaryCase}` },
+  ]};
+}
+
 // 熟练线内容：90 秒冲刺题 + 数感小玩法（拆数 / 估算 / 找规律）
 const SPRINT_EXPRS = [
   "7 + 8", "15 - 9", "6 * 7", "8 * 4", "9 * 6", "45 + 27", "63 - 28", "4 * 8", "7 * 9", "56 / 7",
