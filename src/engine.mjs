@@ -1,10 +1,10 @@
 // 引擎唯一入口：纯函数 step(内容包, 状态, 动作) → { 新状态, 事件, 屏幕描述 }
 // 不碰 DOM、不读时钟、不用随机数（now / newId 由外部注入）。
-// content 带 placement 配置时走全流程（flow.mjs）；否则走最小流（旧种子内容 / 旧测试）。
+// content 带 entry 配置时走全流程（flow.mjs）：零摸底起步 + 每块试金石；否则走最小流（旧种子内容 / 旧测试）。
 import { stepFull } from "./flow.mjs";
 
 export function step(args) {
-  if (args.content && args.content.placement) return stepFull(args);
+  if (args.content && args.content.entry) return stepFull(args);
   return stepSimple(args);
 }
 
@@ -12,7 +12,6 @@ export function createInitialState() {
   return {
     schema: "kid-state/1",
     phase: "idle",
-    placement: { done: false },
     nodes: {},
     errors: [],
     streak: {},

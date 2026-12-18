@@ -141,23 +141,12 @@ const authoring = {
   },
 };
 
-const byNode = new Map();
-for (const it of items) { if (!byNode.has(it.nodeId)) byNode.set(it.nodeId, []); byNode.get(it.nodeId).push(it); }
-const gateNode = { "二下": "g2.mul.table", "三上": "g3.mul.2x1", "三下": "g3.div.1", "四上": "g4.mul.3x2" };
-const gates = {};
-for (const [b, nid] of Object.entries(gateNode)) gates[b] = byNode.get(nid)[0].id;
-const samples = {};
-for (const b of ["二下", "三上", "三下", "四上"]) {
-  const ns = nodes.filter((n) => n.band === b).slice(0, 4);
-  samples[b] = ns.flatMap((n) => byNode.get(n.id).slice(0, 2).map((i) => i.id));
-}
-
 const content = {
   schema: "content/2",
-  version: "0.2.0",
+  version: "0.3.0",
   bands: ["二下", "三上", "三下", "四上"],
   nodes, edges, fingerprints, items, authoring,
-  placement: { gates, samples },
+  entry: { startBand: "三上", startNodeId: "g3.mul.2x1", assumedBands: ["二下"] },
 };
 
 fs.writeFileSync(path.join(ROOT, "content", "map.json"), JSON.stringify(content, null, 1) + "\n", "utf8");

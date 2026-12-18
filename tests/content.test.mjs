@@ -52,3 +52,13 @@ test("红队坏内容：逐条被 linter 拦下", () => {
   c = clone(); c.items[0].answer = "75";
   assert.ok(codes(c).includes("answer_not_number"), "答案不是数字");
 });
+
+test("起步配置红队：entry 缺失、起点不存在、假设带与本带重叠都被拒", () => {
+  const codes = (c) => lintContent(c).errors.map((e) => e.code);
+  let c = structuredClone(map); delete c.entry;
+  assert.ok(codes(c).includes("entry_missing"));
+  c = structuredClone(map); c.entry.startNodeId = "no.such.node";
+  assert.ok(codes(c).includes("entry_unknown_node"));
+  c = structuredClone(map); c.entry.assumedBands = ["二下", "三上"];
+  assert.ok(codes(c).includes("entry_bad_band"));
+});

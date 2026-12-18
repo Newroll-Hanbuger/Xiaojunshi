@@ -1,6 +1,6 @@
 {
  "schema": "content/2",
- "version": "0.2.0",
+ "version": "0.3.0",
  "bands": [
   "二下",
   "三上",
@@ -2759,54 +2759,11 @@
    ]
   }
  },
- "placement": {
-  "gates": {
-   "二下": "g2.mul.table#p1",
-   "三上": "g3.mul.2x1#p1",
-   "三下": "g3.div.1#p1",
-   "四上": "g4.mul.3x2#p1"
-  },
-  "samples": {
-   "二下": [
-    "g2.mul.table#p1",
-    "g2.mul.table#p2",
-    "g2.div.table#p1",
-    "g2.div.table#p2",
-    "g2.addsub.1000#p1",
-    "g2.addsub.1000#p2",
-    "g2.unit.length#p1",
-    "g2.unit.length#p2"
-   ],
-   "三上": [
-    "g3.mul.2x1#p1",
-    "g3.mul.2x1#p2",
-    "g3.mul.3x1#p1",
-    "g3.mul.3x1#p2",
-    "g3.addsub.10000#p1",
-    "g3.addsub.10000#p2",
-    "g3.time#p1",
-    "g3.time#p2"
-   ],
-   "三下": [
-    "g3.div.1#p1",
-    "g3.div.1#p2",
-    "g3.mul.2x2#p1",
-    "g3.mul.2x2#p2",
-    "g3.area#p1",
-    "g3.area#p2",
-    "g3.year.month.day#p1",
-    "g3.year.month.day#p2"
-   ],
-   "四上": [
-    "g4.mul.3x2#p1",
-    "g4.mul.3x2#p2",
-    "g4.div.2#p1",
-    "g4.div.2#p2",
-    "g4.large.num#p1",
-    "g4.large.num#p2",
-    "g4.line#p1",
-    "g4.line#p2"
-   ]
-  }
+ "entry": {
+  "startBand": "三上",
+  "startNodeId": "g3.mul.2x1",
+  "assumedBands": [
+   "二下"
+  ]
  }
 }

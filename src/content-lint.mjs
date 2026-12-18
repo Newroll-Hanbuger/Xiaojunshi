@@ -81,15 +81,17 @@ export function lintContent(content) {
     }
   }
 
-  // 开图关与出题配置（content/2 起）
+  // 起步配置与出题配置（content/2 起）：零摸底起步 + 每块试金石，不再有开局摸底
   if (content.schema === "content/2") {
-    const p = content.placement;
-    if (!p || !p.gates || !p.samples) err("placement_missing");
+    const e = content.entry;
+    if (!e || !e.startNodeId || !e.startBand || !Array.isArray(e.assumedBands)) err("entry_missing");
     else {
-      for (const b of BANDS) {
-        if (!itemIds.has(p.gates[b])) err("placement_unknown_item", `gate:${b}`);
-        for (const id of p.samples[b] || []) if (!itemIds.has(id)) err("placement_unknown_item", id);
-      }
+      if (!nodeIds.has(e.startNodeId)) err("entry_unknown_node", e.startNodeId);
+      const sn = (content.nodes || []).find((n) => n.id === e.startNodeId);
+      if (sn && sn.band !== e.startBand) err("entry_bad_band", `${e.startNodeId}:${e.startBand}`);
+      if (!BANDS.includes(e.startBand)) err("entry_bad_band", e.startBand);
+      for (const b of e.assumedBands) if (!BANDS.includes(b)) err("entry_bad_band", b);
+      if (e.assumedBands.includes(e.startBand)) err("entry_bad_band", `assumed:${e.startBand}`);
     }
     const a = content.authoring;
     if (!a || !Array.isArray(a.l1) || a.l1.length < 1) err("authoring_l1_missing");
