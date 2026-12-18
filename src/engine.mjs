@@ -17,7 +17,7 @@ export function createInitialState() {
     streak: {},
     today: { day: null, reviewMs: 0, sprintMs: 0, authoringCount: 0, fitnessMs: 0, multiplier: 1, senseIndex: 0 },
     book: [],
-    cat: { taught: {} },
+    cat: { taught: {}, knowledge: {}, count: {}, openingSeen: false },
     session: null,
     current: null,
     lesson: null,

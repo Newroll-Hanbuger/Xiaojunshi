@@ -9,6 +9,9 @@ import {
   DAILY_FITNESS_LIMIT_MS, SPRINT_MS, SENSE_ITEM_MS, MIN_FITNESS_SLOT_MS,
   dayKey, remainingFitnessMs, sprintMultiplier, praiseFor,
 } from "./fluency.mjs";
+import {
+  CAT_LINES, ensureCat, knowledgeOf, setKnowledge, nextLine, catTryAnswer,
+} from "./cat.mjs";
 
 export const LESSON_BEATS = [
   { key: "warmup", label: "旧题热身", minutes: 3 },
@@ -304,8 +307,12 @@ function evaluateGate(s, content, now, ev, newId) {
     ev.push(newEvent(newId, "node_lit", now, {
       sessionId: s.session.id, nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId), via: "gate",
     }));
+    setKnowledge(catState(s), l.nodeId, "教过");
+    const catInfo = emitCatLine(s, "collect", { knowledge: "教过", node: titleOf(content, l.nodeId) }, ev, now, newId, s.session.id);
     s.lesson = null;
-    return checkPassedScreen(s, content, l.nodeId, "gate");
+    const screen = checkPassedScreen(s, content, l.nodeId, "gate");
+    screen.cat = catInfo;
+    return screen;
   }
   l.step = "gate_failed";
   l.currentItemId = null;
@@ -394,6 +401,37 @@ function remedyResultScreen(s, content) {
   };
 }
 
+function catState(s) {
+  s.cat = ensureCat(s.cat);
+  return s.cat;
+}
+
+function emitCatLine(s, key, ctx, ev, now, newId, sessionId) {
+  const cat = catState(s);
+  const line = nextLine(cat, key, { ...ctx, knowledge: ctx.knowledge ?? null });
+  ev.push(newEvent(newId, "cat_line", now, {
+    sessionId: sessionId ?? null, key: line.key, index: line.index, text: line.text, knowledge: line.knowledge,
+  }));
+  return { key: line.key, text: line.text, knowledge: line.knowledge };
+}
+
+function catAuthoringReaction(s, content, nodeId, kind, ev, now, newId) {
+  const cat = catState(s);
+  const tried = catTryAnswer(cat, nodeId);
+  ev.push(newEvent(newId, "cat_try", now, {
+    sessionId: s.session?.id ?? null, nodeId, questionKind: kind,
+    correct: tried.correct, knowledge: knowledgeOf(cat, nodeId),
+  }));
+  let catInfo;
+  if (!tried.correct) {
+    if (knowledgeOf(cat, nodeId) !== "教过") setKnowledge(cat, nodeId, "半懂");
+    catInfo = emitCatLine(s, "flip_ask", { knowledge: knowledgeOf(cat, nodeId), node: titleOf(content, nodeId) }, ev, now, newId, s.session?.id ?? null);
+  } else {
+    catInfo = emitCatLine(s, "praise", { knowledge: knowledgeOf(cat, nodeId), node: titleOf(content, nodeId) }, ev, now, newId, s.session?.id ?? null);
+  }
+  return { ...catInfo, triedCorrect: tried.correct };
+}
+
 function ensureToday(s, now) {
   const key = dayKey(now);
   if (!s.today || s.today.day !== key) {
@@ -469,12 +507,14 @@ function finishSprint(s, content, now, ev, newId, reason) {
     sessionId: f.sessionId, reason,
     totals: { answered: f.answered, correct: f.correct },
   }));
+  const catInfo = emitCatLine(s, "praise", { streakMax: f.streakMax }, ev, now, newId, f.sessionId);
   restoreFluencyReturn(s);
   return {
     kind: "fluency_result", mode: "sprint", reason,
     answered: f.answered, correct: f.correct, streakMax: f.streakMax,
     chargedMs: charged, remainingMs, multiplier, closed: remainingMs < MIN_FITNESS_SLOT_MS,
     praise: praiseFor("sprint", { streakMax: f.streakMax }),
+    cat: catInfo,
     action: { type: "fluency_exit", label: "回到刚才" },
   };
 }
@@ -524,11 +564,13 @@ function endLessonSession(s, content, now, ev, newId, reason, title) {
   });
   s.phase = "done";
   s.current = { kind: "done" };
+  const catInfo = emitCatLine(s, "settle", {}, ev, now, newId, s.session?.id ?? null);
   return {
     kind: "done", title: title || (reason === "completed" ? "这张图走完了" : "今天到这儿"),
     beat: beatOf("settle"),
     summary: { answered: s.totals.answered, correct: s.totals.correct, lit: countLit(s.nodes) },
     book: structuredClone(s.book || []),
+    cat: catInfo,
     action: { type: "resume", label: "接着来" },
   };
 }
@@ -608,6 +650,7 @@ export function stepFull({ content, state, action, now, newId }) {
   const ev = [];
   const push = (type, payload) => ev.push(newEvent(newId, type, now, payload));
   ensureToday(s, now);
+  catState(s);
 
   // 硬上限（15–18 分钟内的 16 分钟）：到点自动收尾，进度留存
   if (s.phase === "lesson" && s.lesson && typeof s.lesson.startedAt === "number"
@@ -616,6 +659,21 @@ export function stepFull({ content, state, action, now, newId }) {
   }
 
   switch (action.type) {
+    case "opening": {
+      if (s.phase !== "idle") throw new Error("invalid_action");
+      const cat = catState(s);
+      if (cat.openingSeen) {
+        return { state: s, events: ev, screen: { kind: "welcome", opening: null, cat: null } };
+      }
+      cat.openingSeen = true;
+      const lines = [];
+      CAT_LINES.opening.forEach((text, i) => {
+        lines.push(text);
+        ev.push(newEvent(newId, "cat_line", now, { sessionId: null, key: `opening.${i + 1}`, index: i, text, knowledge: null, opening: true }));
+      });
+      return { state: s, events: ev, screen: { kind: "welcome", opening: lines, cat: { key: "opening", text: lines[0], lines, knowledge: null } } };
+    }
+
     case "start": {
       if (s.phase !== "idle") throw new Error("invalid_action");
       const entry = content.entry;
@@ -749,6 +807,7 @@ export function stepFull({ content, state, action, now, newId }) {
           chargedMs: charged, remainingMs: remainingAfter,
         });
         if (s.fluencyLog.length > 30) s.fluencyLog.shift();
+        const catInfo = emitCatLine(s, "praise", { correct }, ev, now, newId, f.sessionId);
         restoreFluencyReturn(s);
         return {
           state: s, events: ev,
@@ -756,7 +815,8 @@ export function stepFull({ content, state, action, now, newId }) {
             kind: "fluency_result", mode: "sense", correct, answer: puzzle.answer, prompt: puzzle.prompt,
             explain: puzzle.explain, chargedMs: charged, remainingMs: remainingAfter,
             closed: remainingAfter < MIN_FITNESS_SLOT_MS, multiplier: Number(s.today.multiplier) || 1,
-            praise: praiseFor("sense", { correct }), action: { type: "fluency_exit", label: "回到刚才" },
+            praise: praiseFor("sense", { correct }), cat: catInfo,
+            action: { type: "fluency_exit", label: "回到刚才" },
           },
         };
       }
@@ -940,7 +1000,12 @@ export function stepFull({ content, state, action, now, newId }) {
         return { state: s, events: ev, screen: explainScreen(s, content, true) };
       }
       l.explainCorrect = true;
-      return { state: s, events: ev, screen: authoringScreen(s, content, null) };
+      const cat = catState(s);
+      if (knowledgeOf(cat, l.nodeId) !== "教过") setKnowledge(cat, l.nodeId, "半懂");
+      const catInfo = emitCatLine(s, "taught", { knowledge: knowledgeOf(cat, l.nodeId), node: titleOf(content, l.nodeId) }, ev, now, newId, s.session.id);
+      const authScreen = authoringScreen(s, content, null);
+      authScreen.cat = catInfo;
+      return { state: s, events: ev, screen: authScreen };
     }
 
     case "to_authoring": {
@@ -976,7 +1041,11 @@ export function stepFull({ content, state, action, now, newId }) {
       }, ev, now, newId);
       l.authoringValid = true;
       push("authoring_ok", { sessionId: s.session.id, kind: "L1", entryId: rec.id });
-      return { state: s, events: ev, screen: evaluateGate(s, content, now, ev, newId) };
+      const catReact = catAuthoringReaction(s, content, l.nodeId, "L1", ev, now, newId);
+      const gateScreen = evaluateGate(s, content, now, ev, newId);
+      if (!gateScreen.cat) gateScreen.cat = catReact;
+      else gateScreen.cat.triedCorrect = catReact.triedCorrect;
+      return { state: s, events: ev, screen: gateScreen };
     }
 
     case "author_l2": {
@@ -994,7 +1063,11 @@ export function stepFull({ content, state, action, now, newId }) {
       const rec = addBookEntry(s, content, res.entry, ev, now, newId);
       l.authoringValid = true;
       push("authoring_ok", { sessionId: s.session.id, kind: "L2", entryId: rec.id, answer: rec.answer });
-      return { state: s, events: ev, screen: evaluateGate(s, content, now, ev, newId) };
+      const catReact = catAuthoringReaction(s, content, l.nodeId, "L2", ev, now, newId);
+      const gateScreen = evaluateGate(s, content, now, ev, newId);
+      if (!gateScreen.cat) gateScreen.cat = catReact;
+      else gateScreen.cat.triedCorrect = catReact.triedCorrect;
+      return { state: s, events: ev, screen: gateScreen };
     }
 
     case "retry_practice": {

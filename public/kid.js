@@ -389,13 +389,17 @@ function renderFluencyEntry() {
 }
 
 function renderWelcome() {
-  setBubble(BUBBLE.idle);
-  app.append(
-    h("h1", { class: "title" }, "小军师"),
+  setBubble((screen && screen.cat && screen.cat.text) || BUBBLE.idle);
+  const kids = [h("h1", { class: "title" }, "小军师")];
+  if (screen && Array.isArray(screen.opening) && screen.opening.length) {
+    kids.push(h("div", { class: "cat-opening" }, ...screen.opening.map((line) => h("div", { class: "cat-line" }, `金满仓：${line}`))));
+  }
+  kids.push(
     h("p", { class: "sub" }, "从三年级上册开始。会的就快速点亮，不会的就在这儿学。点数字键作答，不用打字。"),
     h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: "start" }) }, "开始第一关")),
     renderFluencyEntry(),
   );
+  app.append(...kids);
 }
 
 function numberPad() {
@@ -422,7 +426,7 @@ function renderCheckQuestion() {
 }
 
 function renderCheckPassed() {
-  setBubble(BUBBLE.passed);
+  setBubble((screen.cat && screen.cat.text) || BUBBLE.passed);
   app.append(
     h("h1", { class: "title" }, "这块图点亮了！"),
     h("p", { class: "sub" }, `「${screen.nodeTitle}」已经点亮 · 已点亮 ${screen.lit} 块`),
@@ -589,7 +593,7 @@ function renderAuthoringL2() {
 }
 
 function renderAuthoring() {
-  setBubble("轮到你出题了：让金满仓做你出的题。");
+  setBubble((screen.cat && screen.cat.text) || "轮到你出题了：让金满仓做你出的题。");
   const tab = (key, label) => h("button", {
     class: "tab" + (authMode === key ? " on" : ""),
     onclick: () => { authMode = key; render(); },
@@ -664,7 +668,7 @@ function renderRemedyResult() {
 }
 
 function renderGateFailed() {
-  setBubble(BUBBLE.gateFail);
+  setBubble((screen.cat && screen.cat.text) || BUBBLE.gateFail);
   app.append(
     h("h1", { class: "title" }, "再过一次闸"),
     h("p", { class: "sub" }, `「${screen.nodeTitle}」还差一点，换条路再来：`),
@@ -712,7 +716,7 @@ function renderSenseQuestion() {
 }
 
 function renderFluencyResult() {
-  setBubble(screen.praise || "");
+  setBubble((screen.cat && screen.cat.text) || screen.praise || "");
   const rem = typeof screen.remainingMs === "number" ? screen.remainingMs : remainingFitnessMs(state.today);
   const closed = !!screen.closed;
   const kids = [];
@@ -782,7 +786,7 @@ function renderFeedback() {
 }
 
 function renderDone() {
-  setBubble(BUBBLE.done);
+  setBubble((screen.cat && screen.cat.text) || BUBBLE.done);
   const s = screen.summary || { answered: 0, correct: 0 };
   const litPart = typeof s.lit === "number" ? ` · 点亮 ${s.lit} 块` : "";
   app.append(
@@ -824,6 +828,9 @@ async function boot() {
   setInterval(() => { outbox.flush().catch(() => {}); }, 15000);
   window.addEventListener("online", () => { outbox.flush().catch(() => {}); });
   render();
+  if (state.phase === "idle" && !(state.cat && state.cat.openingSeen)) {
+    dispatch({ type: "opening" });
+  }
   outbox.flush().catch(() => {});
 }
 

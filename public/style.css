@@ -97,3 +97,5 @@ th { color: var(--muted); font-weight: 500; }
 .fluency-btns .btn.small { flex: 1; min-width: 120px; }
 .fluency-note { font-size: 14px; color: var(--muted); }
 .sprint-top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-bottom: 8px; }
+.cat-opening { display: grid; gap: 8px; margin: 10px 0 4px; }
+.cat-line { border: 2.5px solid var(--line); border-radius: 14px; background: var(--soft); padding: 10px 12px; font-size: 15px; line-height: 1.55; box-shadow: 2px 2px 0 var(--gold); }

@@ -77,7 +77,7 @@ function render(sum, events, content) {
 
   const recent = [...events].slice(-25).reverse();
   app.append(h("h1", { class: "title", style: "text-align:left;font-size:16px;margin-top:14px" }, "最近事件"),
-    h("div", { class: "mono" }, ...recent.map((e) => h("div", {}, `${fmtTime(e.at)}  ${e.type}  ${e.itemId || ""}${e.type === "answer" ? (e.correct ? "  ✓" : "  ✗") + "  " + e.rtMs + "ms" : ""}${e.type === "triage" ? "  " + (e.evidence || e.category || "") : ""}${e.type === "remedy_result" ? "  " + (e.correct ? "补救对" : "补救没过") + (e.gapNodeId ? "  gap=" + e.gapNodeId : "") : ""}${e.type === "stuck_card" ? "  " + (e.category || "") + "/" + (e.confidence || "") + (e.backtrack ? "  →" + e.backtrack.targetNodeId : "") : ""}`))));
+    h("div", { class: "mono" }, ...recent.map((e) => h("div", {}, `${fmtTime(e.at)}  ${e.type}  ${e.itemId || ""}${e.type === "answer" ? (e.correct ? "  ✓" : "  ✗") + "  " + e.rtMs + "ms" : ""}${e.type === "triage" ? "  " + (e.evidence || e.category || "") : ""}${e.type === "remedy_result" ? "  " + (e.correct ? "补救对" : "补救没过") + (e.gapNodeId ? "  gap=" + e.gapNodeId : "") : ""}${e.type === "stuck_card" ? "  " + (e.category || "") + "/" + (e.confidence || "") + (e.backtrack ? "  →" + e.backtrack.targetNodeId : "") : ""}${e.type === "cat_line" ? "  [" + e.key + "]" + (e.knowledge ? "(" + e.knowledge + ")" : "") + "  " + (e.text || "") : ""}${e.type === "cat_try" ? "  " + (e.questionKind || "") + "  猫试做：" + (e.correct ? "对" : "翻车") + "  知识态=" + (e.knowledge || "") : ""}`))));
 
   if (content && content.nodes) {
     const itemCount = new Map();
