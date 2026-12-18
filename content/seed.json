@@ -1,0 +1,12 @@
+{
+  "schema": "content/1",
+  "version": "0.0.1-seed",
+  "nodes": [
+    { "id": "seed.add.two", "title": "两位数加两位数（进位）", "band": "三上", "domain": "数与运算" }
+  ],
+  "items": [
+    { "id": "seed.item.1", "nodeId": "seed.add.two", "prompt": "48 + 27 = ?", "type": "numeric", "answer": 75 },
+    { "id": "seed.item.2", "nodeId": "seed.add.two", "prompt": "36 + 25 = ?", "type": "numeric", "answer": 61 },
+    { "id": "seed.item.3", "nodeId": "seed.add.two", "prompt": "59 + 18 = ?", "type": "numeric", "answer": 77 }
+  ]
+}
