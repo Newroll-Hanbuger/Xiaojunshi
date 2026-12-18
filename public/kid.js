@@ -31,6 +31,13 @@ let state = null;
 let screen = null;
 let outbox = null;
 let input = "";
+let authMode = "l1";
+let authForm = { situationId: null, qty: [], questionId: null, values: {} };
+
+function resetAuthoringForm() {
+  authMode = "l1";
+  authForm = { situationId: null, qty: [], questionId: null, values: {} };
+}
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -83,9 +90,11 @@ function dispatch(action) {
   try {
     out = step({ content, state, action, now, newId: () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)) });
   } catch (e) { console.error("step failed", e); return; }
+  const wasAuth = screen && screen.kind === "lesson_authoring";
   state = out.state;
   screen = out.screen;
   input = "";
+  if (wasAuth && out.screen.kind !== "lesson_authoring") resetAuthoringForm();
   persist();
   render();
   saveRemoteState();
@@ -148,6 +157,7 @@ function render() {
     case "lesson_practice": return renderLessonPractice();
     case "lesson_hint": return renderLessonHint();
     case "lesson_explain": return renderLessonExplain();
+    case "lesson_authoring": return renderAuthoring();
     case "gate_failed": return renderGateFailed();
     case "question": return renderQuestion();
     case "feedback": return renderFeedback();
@@ -226,6 +236,22 @@ function rebuildScreen() {
         beat: beatOf("explain"), action: { type: "choose", label: "就选这个" },
       };
     }
+    if (l.step === "authoring") {
+      const l1s = content.authoring?.l1 || [];
+      const l1 = l1s.length ? l1s[(state.today?.authoringCount || 0) % l1s.length] : null;
+      const l2 = content.authoring?.l2 || { situations: [], quantityCards: [], questionCards: [] };
+      return {
+        kind: "lesson_authoring", nodeId: l.nodeId, nodeTitle: node.title,
+        beat: beatOf("explain"), receipt: null, todayCount: state.today?.authoringCount || 0,
+        detail: "想一道自己的题交给金满仓：找茬改错，或拼一张条件卡。过了就记进你的题册。",
+        l1: l1 ? { id: l1.id, prompt: l1.prompt, options: [...l1.options] } : null,
+        l2: {
+          situations: l2.situations.map(({ id, text }) => ({ id, text })),
+          quantityCards: l2.quantityCards.map(({ id, text, var: v, value }) => ({ id, text, var: v, value })),
+          questionCards: l2.questionCards.map(({ id, text, uses, steps }) => ({ id, text, uses: [...uses], steps })),
+        },
+      };
+    }
     if (l.step === "gate_failed") {
       const missing = missingNow(l);
       return {
@@ -290,6 +316,7 @@ function renderCheckPassed() {
     h("h1", { class: "title" }, "这块图点亮了！"),
     h("p", { class: "sub" }, `「${screen.nodeTitle}」已经点亮 · 已点亮 ${screen.lit} 块`),
     h("p", { class: "sub" }, screen.done ? "这张图走完了！" : `下一块：${screen.nextNodeTitle}`),
+    renderBook(screen.book),
     h("div", { class: "actions" }, h("button", { class: "btn", onclick: () => dispatch({ type: screen.action.type }) }, screen.action.label)),
   );
 }
@@ -364,8 +391,123 @@ function renderLessonExplain() {
     h("div", { class: "choices" }, ...opts.map((text, i) =>
       h("button", { class: "choice", onclick: () => dispatch({ type: "choose", value: i }) }, text),
     )),
+    h("div", { class: "actions" }, h("button", { class: "btn plain", onclick: () => dispatch({ type: "to_authoring" }) }, "我直接出题")),
     h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")),
   );
+}
+
+function renderBook(book) {
+  if (!book || !book.length) return null;
+  return h("div", { class: "book" },
+    h("div", { class: "book-head" }, `我的题册（${book.length}）`),
+    ...book.map((e) => h("div", { class: "book-item" },
+      h("div", { class: "book-text" }, e.text || ""),
+      h("div", { class: "book-author" }, `—— ${e.author || "我"} 出`),
+    )),
+  );
+}
+
+function renderAuthoringL2() {
+  const l2 = screen.l2 || { situations: [], quantityCards: [], questionCards: [] };
+  const f = authForm;
+  const kids = [];
+
+  kids.push(h("div", { class: "auth-step" }, "1. 选一个情境"));
+  kids.push(h("div", { class: "choices tight" }, ...l2.situations.map((sit) =>
+    h("button", {
+      class: "choice" + (f.situationId === sit.id ? " on" : ""),
+      onclick: () => { if (f.situationId !== sit.id) { f.situationId = sit.id; f.qty = []; f.questionId = null; f.values = {}; render(); } },
+    }, sit.text),
+  )));
+
+  kids.push(h("div", { class: "auth-step" }, "2. 选数量卡（可多选）"));
+  kids.push(h("div", { class: "card-grid" }, ...l2.quantityCards.map((c) => {
+    const sel = f.qty.includes(c.id);
+    return h("button", {
+      class: "qty" + (sel ? " on" : ""),
+      onclick: () => {
+        const i = f.qty.indexOf(c.id);
+        if (i >= 0) f.qty.splice(i, 1);
+        else f.qty.push(c.id);
+        const stillSameVar = f.qty.some((id) => (l2.quantityCards.find((x) => x.id === id) || {}).var === c.var);
+        if (!stillSameVar) delete f.values[c.var];
+        render();
+      },
+    }, `${c.text}`);
+  })));
+
+  const seenVars = new Set();
+  const sliders = [];
+  for (const id of f.qty) {
+    const card = l2.quantityCards.find((x) => x.id === id);
+    if (!card || seenVars.has(card.var)) continue;
+    seenVars.add(card.var);
+    const val = f.values[card.var] ?? card.value;
+    sliders.push(h("label", { class: "slider" },
+      h("span", {}, `${card.text}：`),
+      h("b", {}, String(val)),
+      h("input", {
+        type: "range", min: "1", max: "99", step: "1", value: String(val),
+        oninput: (e) => {
+          const n = Number(e.target.value);
+          f.values[card.var] = n;
+          const b = e.target.parentNode.querySelector("b");
+          if (b) b.textContent = String(n);
+        },
+      }),
+    ));
+  }
+  if (sliders.length) kids.push(h("div", { class: "sliders" }, ...sliders));
+
+  kids.push(h("div", { class: "auth-step" }, "3. 选一个问句"));
+  kids.push(h("div", { class: "choices tight" }, ...l2.questionCards.map((q) =>
+    h("button", {
+      class: "choice" + (f.questionId === q.id ? " on" : ""),
+      onclick: () => { f.questionId = q.id; render(); },
+    }, `${q.text}（${q.steps >= 2 ? "两步" : "一步"}）`),
+  )));
+
+  kids.push(h("div", { class: "actions" }, h("button", {
+    class: "btn",
+    onclick: () => dispatch({
+      type: "author_l2", situationId: f.situationId,
+      quantityCardIds: [...f.qty], questionCardId: f.questionId, values: { ...f.values },
+    }),
+  }, "把这道题交给金满仓")));
+  return kids;
+}
+
+function renderAuthoring() {
+  setBubble("轮到你出题了：让金满仓做你出的题。");
+  const tab = (key, label) => h("button", {
+    class: "tab" + (authMode === key ? " on" : ""),
+    onclick: () => { authMode = key; render(); },
+  }, label);
+  const kids = [
+    h("div", { class: "sub" }, beatLine(screen.beat)),
+    h("h1", { class: "title" }, "出题关"),
+    h("p", { class: "sub" }, screen.detail || ""),
+    h("div", { class: "tabs" }, tab("l1", "找茬改错"), tab("l2", "拼一道题")),
+  ];
+  const rec = screen.receipt;
+  if (rec && ((authMode === "l1" && rec.kind === "L1") || (authMode === "l2" && rec.kind === "L2"))) {
+    kids.push(h("div", { class: "receipt" }, rec.message || "还差一点，再改改。"));
+  }
+  if (authMode === "l1") {
+    if (screen.l1) {
+      kids.push(h("div", { class: "auth-prompt" }, ...screen.l1.prompt.split("\n").map((line) => h("div", {}, line))));
+      kids.push(h("p", { class: "sub" }, "小老师做错了：点出他错在哪一步？"));
+      kids.push(h("div", { class: "choices" }, ...screen.l1.options.map((opt, i) =>
+        h("button", { class: "choice", onclick: () => dispatch({ type: "author_l1", l1Id: screen.l1.id, choice: i }) }, opt),
+      )));
+    } else {
+      kids.push(h("p", { class: "sub" }, "找茬题还没准备好，先换「拼一道题」。"));
+    }
+  } else {
+    kids.push(...renderAuthoringL2());
+  }
+  kids.push(h("div", { class: "footer" }, h("button", { class: "btn ghost", onclick: () => dispatch({ type: "end" }) }, "今天就到这")));
+  app.append(...kids);
 }
 
 function renderGateFailed() {
@@ -416,6 +558,7 @@ function renderDone() {
   app.append(
     h("h1", { class: "title" }, screen.title),
     h("p", { class: "sub" }, `答了 ${s.answered} 题 · 对了 ${s.correct} 题${litPart}`),
+    renderBook(screen.book),
     h("div", { class: "actions" },
       h("button", { class: "btn", onclick: () => dispatch({ type: "resume" }) }, screen.action?.label || "接着来"),
     ),

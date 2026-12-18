@@ -68,3 +68,23 @@ th { color: var(--muted); font-weight: 500; }
 .choice { width: 100%; text-align: left; padding: 14px 16px; font-size: 17px; font-weight: 600; line-height: 1.5; border-radius: 14px; border: 2.5px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 3px 3px 0 var(--line); }
 .choice:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--line); }
 .miss { margin: 8px 0 4px 20px; padding: 0; font-size: 15px; line-height: 1.7; }
+.tabs { display: flex; gap: 8px; margin: 10px 0 12px; }
+.tab { flex: 1; padding: 10px 8px; font-size: 15px; font-weight: 700; border-radius: 999px; border: 2.5px solid var(--line); background: var(--card); color: var(--ink); }
+.tab.on { background: var(--gold); box-shadow: 2px 2px 0 var(--line); }
+.receipt { border: 2.5px dashed var(--gold-deep); background: var(--soft); border-radius: 14px; padding: 10px 12px; font-size: 15px; line-height: 1.55; margin: 10px 0; }
+.auth-prompt { border: 2.5px solid var(--line); border-radius: 14px; background: #fff; padding: 12px 14px; font-size: 18px; line-height: 1.7; white-space: pre-line; margin: 10px 0; }
+.auth-step { font-weight: 800; font-size: 15px; margin: 14px 0 6px; }
+.choices.tight { gap: 8px; margin: 6px 0; }
+.choices.tight .choice { padding: 10px 12px; font-size: 15px; font-weight: 600; }
+.choice.on { background: var(--gold); }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.qty { text-align: left; padding: 10px 12px; font-size: 15px; font-weight: 600; line-height: 1.4; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); box-shadow: 2px 2px 0 var(--line); }
+.qty.on { background: var(--soft); border-color: var(--gold-deep); }
+.sliders { display: grid; gap: 8px; margin: 10px 0 4px; }
+.slider { display: grid; grid-template-columns: 1fr 34px; align-items: center; gap: 4px 8px; font-size: 14px; border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; background: #fff; }
+.slider input[type="range"] { grid-column: 1 / span 2; width: 100%; accent-color: var(--gold-deep); }
+.book { border: 2.5px solid var(--line); border-radius: 16px; background: #fff; padding: 10px 12px; margin: 12px 0; display: grid; gap: 8px; }
+.book-head { font-weight: 800; font-size: 15px; }
+.book-item { border-top: 1px dashed #eadfce; padding-top: 6px; }
+.book-text { font-size: 14px; line-height: 1.55; }
+.book-author { text-align: right; font-size: 12px; color: var(--muted); margin-top: 2px; }

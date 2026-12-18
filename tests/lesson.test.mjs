@@ -45,6 +45,12 @@ function answerPractice(h, value) {
   return h.go({ type: "answer", value: String(value) });
 }
 
+// 出题闸门：把当前找茬题选对，交出有效题（默认第 1 道 l1.1，correctIndex 0）
+function passAuthoring(h) {
+  const a = h.go({ type: "author_l1", l1Id: "l1.1", choice: map.authoring.l1[0].correctIndex });
+  return a;
+}
+
 test("教具屏：节拍 2/5（教具 5 分钟）、有定义/技能/例子/边界例，教完进练习第一题", () => {
   const h = harness();
   const t = enterLesson(h);
@@ -125,8 +131,11 @@ test("只做对原题不能过闸：变式没过 + 讲清答错再答对 → gat
   assert.equal(wrong.state.lesson.explainAttempts, 1);
   assert.match(wrong.screen.detail, /再想一想/);
 
-  // 再选对 → 过闸判定失败
-  const g = h.go({ type: "choose", value: NODE.explain.correctIndex });
+  // 再选对 → 出题屏（必须有有效题才谈结算）
+  const auth = h.go({ type: "choose", value: NODE.explain.correctIndex });
+  assert.equal(auth.screen.kind, "lesson_authoring");
+  assert.equal(auth.screen.beat.key, "explain");
+  const g = passAuthoring(h);
   assert.equal(g.screen.kind, "gate_failed");
   assert.equal(g.screen.nodeId, "g3.mul.2x1");
   assert.ok(g.screen.missing.some((m) => /变式还差 2 道/.test(m)), JSON.stringify(g.screen.missing));
@@ -153,7 +162,9 @@ test("过闸：变式 2 道对（含换情境）+ 讲清对 → 点亮、解锁�
   }
   const ex = answerPractice(h, "72"); // v2 换情境
   assert.equal(ex.screen.kind, "lesson_explain");
-  const lit = h.go({ type: "choose", value: NODE.explain.correctIndex });
+  const auth = h.go({ type: "choose", value: NODE.explain.correctIndex });
+  assert.equal(auth.screen.kind, "lesson_authoring");
+  const lit = passAuthoring(h);
   assert.equal(lit.screen.kind, "check_passed");
   assert.equal(lit.screen.via, "gate");
   assert.equal(lit.screen.nodeId, "g3.mul.2x1");
@@ -188,7 +199,9 @@ test("没过闸换条路：再看一遍教具（换表征）→ 只重练没过�
     const r = answerPractice(h, v);
     if (r.screen.kind === "lesson_hint") h.go({ type: "retry" });
   }
-  assert.equal(h.go({ type: "choose", value: NODE.explain.correctIndex }).screen.kind, "gate_failed");
+  const explainOut = h.go({ type: "choose", value: NODE.explain.correctIndex });
+  assert.equal(explainOut.screen.kind, "lesson_authoring");
+  assert.equal(passAuthoring(h).screen.kind, "gate_failed");
 
   const re = h.go({ type: "reteach" });
   assert.equal(re.screen.kind, "lesson_teach");

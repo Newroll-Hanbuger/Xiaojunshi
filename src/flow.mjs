@@ -1,11 +1,12 @@
 // 全流程引擎：零摸底起步（默认从三上第一块开始）+ 试金石点亮；没过就进一节课（热身→教具→练习→讲清→过闸）。
 // 与 legacy 简单流（content 无 entry 配置时）共用同一个 step 签名。
+import { validateL2 } from "./authoring.mjs";
 
 export const LESSON_BEATS = [
   { key: "warmup", label: "旧题热身", minutes: 3 },
   { key: "teach", label: "教具与例题", minutes: 5 },
   { key: "practice", label: "闯关练习", minutes: 4 },
-  { key: "explain", label: "讲清", minutes: 3 },
+  { key: "explain", label: "讲清与出题", minutes: 3 },
   { key: "settle", label: "结算", minutes: 1 },
 ];
 export const LESSON_CAP_MS = LESSON_BEATS.reduce((n, b) => n + b.minutes, 0) * 60_000; // 16 分钟硬上限
@@ -92,8 +93,49 @@ function checkPassedScreen(s, content, nodeId, via) {
     kind: "check_passed", nodeId, nodeTitle: titleOf(content, nodeId), via,
     lit: countLit(s.nodes), done,
     nextNodeId: next, nextNodeTitle: next ? titleOf(content, next) : null, frontier,
+    book: structuredClone(s.book || []),
     action: { type: done ? "end" : "next_node", label: done ? "收尾" : "下一块" },
   };
+}
+
+function authoringL1Of(s, content) {
+  const list = content.authoring?.l1 || [];
+  if (!list.length) return null;
+  const idx = (s.today?.authoringCount || 0) % list.length;
+  return list[idx];
+}
+
+function authoringScreen(s, content, receipt = null) {
+  const l = s.lesson;
+  const l1 = authoringL1Of(s, content);
+  const l2 = content.authoring?.l2 || { situations: [], quantityCards: [], questionCards: [] };
+  l.step = "authoring";
+  s.current = { kind: "lesson_authoring", nodeId: l.nodeId };
+  return {
+    kind: "lesson_authoring", nodeId: l.nodeId, nodeTitle: titleOf(content, l.nodeId),
+    beat: beatOf("explain"), receipt: receipt ? { ...receipt } : null,
+    todayCount: s.today?.authoringCount || 0,
+    detail: "想一道自己的题交给金满仓：找茬改错，或拼一张条件卡。过了就记进你的题册。",
+    l1: l1 ? { id: l1.id, prompt: l1.prompt, options: [...l1.options] } : null,
+    l2: {
+      situations: l2.situations.map(({ id, text }) => ({ id, text })),
+      quantityCards: l2.quantityCards.map(({ id, text, var: v, value }) => ({ id, text, var: v, value })),
+      questionCards: l2.questionCards.map(({ id, text, uses, steps }) => ({ id, text, uses: [...uses], steps })),
+    },
+  };
+}
+
+function addBookEntry(s, content, entry, ev, now, newId) {
+  const rec = { ...entry, nodeId: s.lesson?.nodeId || entry.nodeId || null, author: "我", at: now };
+  rec.id = newId();
+  if (!s.book) s.book = [];
+  s.book.push(rec);
+  if (!s.today) s.today = { day: null, reviewMs: 0, sprintMs: 0, authoringCount: 0 };
+  s.today.authoringCount = (s.today.authoringCount || 0) + 1;
+  ev.push(newEvent(newId, "authoring_valid", now, {
+    sessionId: s.session.id, kind: rec.kind, entryId: rec.id, answer: rec.answer, author: rec.author,
+  }));
+  return rec;
 }
 
 function teachScreen(s, content) {
@@ -169,7 +211,7 @@ function gateMissing(content, l) {
   const missing = [];
   if (variantOk < 2) missing.push(`变式还差 ${2 - variantOk} 道（需要 2 道）`);
   if (!transferOk) missing.push("换情境的变式还没过");
-  if (!l.explainCorrect) missing.push("还没讲清关键做法");
+  if (!(l.explainCorrect || l.authoringValid)) missing.push("还没讲清，也没出题");
   return { nodeId, variants, variantOk, transferOk, missing };
 }
 
@@ -228,6 +270,7 @@ function startLesson(s, content, nodeId, now, ev, newId) {
     warmupItems, warmupPos: 0, currentItemId: null, presentedAt: now,
     practiceQueue: [], practicePos: 0, attempts: {}, correct: {}, mistakes: [],
     explainAttempts: 0, explainCorrect: false, explainPresentedAt: null, hints: [],
+    skippedExplain: false, authoringValid: false, authoringAttempts: 0,
   };
   s.session = { ...s.session, kind: "lesson", targetNodeId: nodeId, lessonStartedAt: now };
   ev.push(newEvent(newId, "lesson_open", now, { sessionId: s.session.id, nodeId }));
@@ -286,6 +329,7 @@ function endLessonSession(s, content, now, ev, newId, reason, title) {
     kind: "done", title: title || (reason === "completed" ? "这张图走完了" : "今天到这儿"),
     beat: beatOf("settle"),
     summary: { answered: s.totals.answered, correct: s.totals.correct, lit: countLit(s.nodes) },
+    book: structuredClone(s.book || []),
     action: { type: "resume", label: "接着来" },
   };
 }
@@ -318,6 +362,7 @@ function resumePaused(s, content, now, ev, newId) {
       return presentPractice(s, content, now, ev, newId);
     }
     if (l.step === "explain") return startExplain(s, content, now, ev, newId);
+    if (l.step === "authoring") return authoringScreen(s, content, null);
     if (l.step === "gate_failed") return gateFailedScreen(s, content);
     return teachScreen(s, content);
   }
@@ -516,6 +561,60 @@ export function stepFull({ content, state, action, now, newId }) {
         return { state: s, events: ev, screen: explainScreen(s, content, true) };
       }
       l.explainCorrect = true;
+      return { state: s, events: ev, screen: authoringScreen(s, content, null) };
+    }
+
+    case "to_authoring": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "explain") throw new Error("invalid_action");
+      s.lesson.skippedExplain = true;
+      return { state: s, events: ev, screen: authoringScreen(s, content, null) };
+    }
+
+    case "author_l1": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "authoring") throw new Error("invalid_action");
+      const l = s.lesson;
+      const l1 = authoringL1Of(s, content);
+      if (!l1) throw new Error("no_l1");
+      const choice = Number(action.choice);
+      l.authoringAttempts += 1;
+      if (action.l1Id !== undefined && action.l1Id !== l1.id) {
+        push("authoring_invalid", { sessionId: s.session.id, kind: "L1", code: "stale_item" });
+        return { state: s, events: ev, screen: authoringScreen(s, content, { ok: false, kind: "L1", code: "stale_item", message: "这道找茬题换过了，看新题再选一次。" }) };
+      }
+      if (!Number.isInteger(choice) || choice !== l1.correctIndex) {
+        push("authoring_invalid", { sessionId: s.session.id, kind: "L1", code: "trap_not_identified" });
+        return {
+          state: s, events: ev,
+          screen: authoringScreen(s, content, {
+            ok: false, kind: "L1", code: "trap_not_identified",
+            message: "这还不是陷阱所在：再看看题里哪一步算偏了，换一个说法再选一次。",
+          }),
+        };
+      }
+      const rec = addBookEntry(s, content, {
+        kind: "L1", l1Id: l1.id, prompt: l1.prompt, answer: l1.options[l1.correctIndex],
+        text: `${l1.prompt.replace(/\n/g, "；")}——陷阱是：${l1.options[l1.correctIndex]}`,
+      }, ev, now, newId);
+      l.authoringValid = true;
+      push("authoring_ok", { sessionId: s.session.id, kind: "L1", entryId: rec.id });
+      return { state: s, events: ev, screen: evaluateGate(s, content, now, ev, newId) };
+    }
+
+    case "author_l2": {
+      if (s.phase !== "lesson" || !s.lesson || s.lesson.step !== "authoring") throw new Error("invalid_action");
+      const l = s.lesson;
+      l.authoringAttempts += 1;
+      const res = validateL2(content.authoring?.l2, action);
+      if (!res.ok) {
+        push("authoring_invalid", { sessionId: s.session.id, kind: "L2", code: res.code });
+        return {
+          state: s, events: ev,
+          screen: authoringScreen(s, content, { ok: false, kind: "L2", code: res.code, message: res.reason }),
+        };
+      }
+      const rec = addBookEntry(s, content, res.entry, ev, now, newId);
+      l.authoringValid = true;
+      push("authoring_ok", { sessionId: s.session.id, kind: "L2", entryId: rec.id, answer: rec.answer });
       return { state: s, events: ev, screen: evaluateGate(s, content, now, ev, newId) };
     }
 
